@@ -1,20 +1,35 @@
-FROM python:3.13.5-slim
+# Dockerfile for Hugging Face Spaces (Docker SDK)
+FROM python:3.10-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1
+
+# System deps (add more if you have native builds)
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      curl \
+      build-essential \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install Poetry
+RUN curl -sSL https://install.python-poetry.org | python3 -
+ENV PATH="/root/.local/bin:$PATH"
 
 WORKDIR /app
 
-RUN apt-get update && apt-get install -y \
-    build-essential \
-    curl \
-    git \
-    && rm -rf /var/lib/apt/lists/*
+# Install Python deps via Poetry (no virtualenv inside container)
+COPY pyproject.toml poetry.lock* /app/
+RUN poetry config virtualenvs.create false \
+ && poetry install --no-dev --no-interaction --no-ansi
 
-COPY requirements.txt ./
-COPY src/ ./src/
+# Copy the app code
+COPY . /app
 
-RUN pip3 install -r requirements.txt
+# Streamlit config
+ENV STREAMLIT_SERVER_HEADLESS=true
 
-EXPOSE 8501
+# Spaces sets $PORT at runtime. Expose a sensible default for local runs.
+EXPOSE 7860
 
-HEALTHCHECK CMD curl --fail http://localhost:8501/_stcore/health
-
-ENTRYPOINT ["streamlit", "run", "src/streamlit_app.py", "--server.port=8501", "--server.address=0.0.0.0"]
+# Run Streamlit on the HF-provided port, bind to all interfaces
+CMD ["bash","-lc","streamlit run app/Home.py --server.address 0.0.0.0 --server.port ${PORT:-7860}"]
