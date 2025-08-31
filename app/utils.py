@@ -8,41 +8,37 @@ import pandas as pd
 import requests
 import streamlit as st
 
+from app.secrets import check_credentials
+
 
 # Password checking
-def check_password():
-    """Returns `True` if the user had a correct password."""
-
-    def login_form():
-        """Form with widgets to collect user information"""
-        with st.form("Credentials"):
-            st.text_input("Username", key="username")
-            st.text_input("Password", type="password", key="password")
-            st.form_submit_button("Log in", on_click=password_entered)
+def check_password() -> bool:
+    """Returns True if the user entered a correct username/password."""
 
     def password_entered():
-        """Checks whether a password entered by the user is correct."""
-        if st.session_state["username"] in st.secrets[
-            "passwords"
-        ] and hmac.compare_digest(
-            st.session_state["password"],
-            st.secrets.passwords[st.session_state["username"]],
-        ):
-            st.session_state["password_correct"] = True
-            del st.session_state[
-                "password"
-            ]  # Don't store the username or password.
-            del st.session_state["username"]
-        else:
-            st.session_state["password_correct"] = False
+        ok = check_credentials(
+            st.session_state.get("username", ""),
+            st.session_state.get("password", ""),
+        )
+        st.session_state["password_correct"] = bool(ok)
+        # don't keep creds in session
+        st.session_state.pop("username", None)
+        st.session_state.pop("password", None)
 
-    # Return True if the username + password is validated.
+    # already authenticated this session
     if st.session_state.get("password_correct", False):
         return True
 
-    # Show inputs for username + password.
-    login_form()
-    if "password_correct" in st.session_state:
+    # render form
+    with st.form("Credentials"):
+        st.text_input("Username", key="username")
+        st.text_input("Password", type="password", key="password")
+        st.form_submit_button("Log in", on_click=password_entered)
+
+    if (
+        "password_correct" in st.session_state
+        and not st.session_state["password_correct"]
+    ):
         st.error("😕 User not known or password incorrect")
     return False
 
@@ -487,5 +483,7 @@ def get_summary_stats(df):
     )
 
     summary_stats.drop(columns=["male_count", "female_count"], inplace=True)
+
+    return summary_stats
 
     return summary_stats
