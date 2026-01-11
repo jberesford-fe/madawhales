@@ -2,7 +2,8 @@ from datetime import datetime, timedelta
 
 import streamlit as st
 
-from app.utils import check_password, filter_df_on_dates, get_file_from_s3
+from app.utils import (check_password, filter_df_on_dates, get_file_from_s3,
+                       unique_trips_from_sightings)
 
 if not check_password():
     st.stop()  # Do not continue if check_password is not True.
@@ -199,4 +200,4 @@ elif raw_select == "Trip Counts":
     st.dataframe(
         filter_df_on_dates(trips, start_date, end_date).reset_index(
     )
-    )
+    )    )
