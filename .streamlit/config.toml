@@ -1,7 +1,7 @@
 # Streamlit config.toml
 
 [server]
-port = 8501
+port = 7860
 address = "0.0.0.0"
 headless = true
 enableCORS = false
