@@ -1,7 +1,9 @@
-import streamlit as st
 from datetime import datetime, timedelta
 
-from utils import get_file_from_s3, mapUpdateKnownSharks, check_password, filter_df_on_dates
+import streamlit as st
+
+from app.utils import (check_password, filter_df_on_dates, get_file_from_s3,
+                       mapUpdateKnownSharks)
 
 if not check_password():
     st.stop()  # Do not continue if check_password is not True.
@@ -35,5 +37,7 @@ else:
 
     df = mapUpdateKnownSharks(sightings_in_period, mapping_file)
     df = df[df["Total sightings"] > 0]
+
+st.dataframe(df.reset_index(drop=True))
 
 st.dataframe(df.reset_index(drop=True))

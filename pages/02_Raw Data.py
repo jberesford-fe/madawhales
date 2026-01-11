@@ -1,7 +1,8 @@
 from datetime import datetime, timedelta
 
 import streamlit as st
-from utils import check_password, filter_df_on_dates, get_file_from_s3
+
+from app.utils import check_password, filter_df_on_dates, get_file_from_s3
 
 if not check_password():
     st.stop()  # Do not continue if check_password is not True.
@@ -160,4 +161,5 @@ elif raw_select == "Megafauna":
         filter_df_on_dates(megaf_sightings, start_date, end_date).reset_index(
             drop=True
         )[cols_megaf]
+    )
     )

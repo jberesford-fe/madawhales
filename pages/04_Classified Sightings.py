@@ -1,12 +1,9 @@
-import streamlit as st
 from datetime import datetime, timedelta
-from utils import (
-    get_file_from_s3,
-    mapUpdateClassified,
-    mapUpdateUnClassified,
-    filter_df_on_dates,
-    check_password,
-)
+
+import streamlit as st
+
+from app.utils import (check_password, filter_df_on_dates, get_file_from_s3,
+                       mapUpdateClassified, mapUpdateUnClassified)
 
 if not check_password():
     st.stop()  # Do not continue if check_password is not True.
