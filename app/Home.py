@@ -1,9 +1,5 @@
 import streamlit as st
 
-st.set_page_config(page_title="My Cool Streamlit App", layout="wide")
-st.write("at the top")
-import streamlit as st
-
 from app.utils import (
     check_password,
     convert_json_to_dataframe,
@@ -13,12 +9,12 @@ from app.utils import (
     split_sightings_shark_megaf,
 )
 
+st.set_page_config(page_title="My Cool Streamlit App", layout="wide")
+
 
 def main():
-    st.write("before password")
     if not check_password():
         st.stop()  # Do not continue if check_password is not True.
-    st.write("after password")
     st.title("Madagascar Whale Shark Project")
 
     html_content = """
