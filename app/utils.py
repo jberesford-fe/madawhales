@@ -127,6 +127,14 @@ def convert_json_to_dataframe(results, tablet_ids):
 
     return all_sightings, df
 
+def unique_trips_from_sightings(trip_counts, trip_cols):
+    """Take the sightings data, pull out trip info and drop duplicates
+
+    Args:
+        trip_counts (df): dataframe of sightings
+    """
+    trips = trip_counts[trip_cols].drop_duplicates().reset_index(drop=True)
+    return trips
 
 def split_sightings_shark_megaf(all_sightings):
     """_summary_

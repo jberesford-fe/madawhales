@@ -152,6 +152,33 @@ cols_megaf = [
     "rb_in_chasse",
 ]
 
+trip_cols = [
+    "trip_id",
+    "survey_start",
+    "observer",
+    "operator",
+    "guide",
+    "day_type",
+    "meteo",
+    "sea_state",
+    "visibility",
+    "meduses",
+    "salpes",
+    "krill",
+    "trichodesmium",
+    "mise_a_leau",
+    "sst",
+    "second_observer",
+    "meteo_end",
+    "boats_total",
+    "boats_total_notes",
+    "gopro",
+    "third_party_date",
+    "sea_state_end",
+    "guide_other",
+    "tablet_name",
+]
+
 if raw_select == "Sharks":
     st.dataframe(
         filter_df_on_dates(shark_sightings, start_date, end_date).reset_index(
@@ -166,7 +193,10 @@ elif raw_select == "Megafauna":
         )[cols_megaf]
     )
 elif raw_select == "Trip Counts":
+
+    trips = unique_trips_from_sightings(trip_counts, trip_cols)
+
     st.dataframe(
-        filter_df_on_dates(trip_counts, start_date, end_date).reset_index(
+        filter_df_on_dates(trips, start_date, end_date).reset_index(
     )
     )

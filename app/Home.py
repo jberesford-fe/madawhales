@@ -1,9 +1,5 @@
 import streamlit as st
 
-st.set_page_config(page_title="My Cool Streamlit App", layout="wide")
-
-import streamlit as st
-
 from app.utils import (check_password, convert_json_to_dataframe,
                        import_data_from_api, import_tablet_ids_from_csv,
                        push_df_to_s3, split_sightings_shark_megaf)

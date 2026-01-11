@@ -1,5 +1,6 @@
 import streamlit as st
-from utils import check_password
+
+from app.utils import check_password
 
 if not check_password():
     st.stop()  # Do not continue if check_password is not True.
@@ -45,4 +46,5 @@ st.markdown(
     """Clean data and mapping files are backed securly on Amazon S3.
     This data is accessible via API, please contact Justin Beresford.""",
     unsafe_allow_html=True,
+)
 )
