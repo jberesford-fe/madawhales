@@ -120,7 +120,7 @@ def convert_json_to_dataframe(results, tablet_ids):
     )
 
     all_sightings["sighting_id"] = all_sightings["sighting_id"].str.removeprefix(
-        "uuid:"fg
+        "uuid:"
     )
 
     all_sightings["megaf_id"] = all_sightings["megaf_id"].str.removeprefix("uuid:")
