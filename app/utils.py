@@ -120,7 +120,7 @@ def convert_json_to_dataframe(results, tablet_ids):
     )
 
     all_sightings["sighting_id"] = all_sightings["sighting_id"].str.removeprefix(
-        "uuid:"
+        "uuid:"fg
     )
 
     all_sightings["megaf_id"] = all_sightings["megaf_id"].str.removeprefix("uuid:")
@@ -440,11 +440,17 @@ def mapUpdateKnownSharks(shark_sightings, mapping):
 
 
 # Summary statistics
-def get_summary_stats(df):
+def get_summary_stats(df, frequency):
     # Add a constant column 'Year' with value 'All Years'
-    df["Year"] = "All Years"
+    
+    if frequency =="All Years":
+        df["Period"] = "All Years"
+    elif frequency == "Yearly":
+        df['Period'] = df['survey_start'].dt.year
+    elif frequency == "Weekly":
+        df['Period'] = df['survey_start'].dt.to_period('W')
 
-    summary_stats = df.groupby("Year").agg(
+    summary_stats = df.groupby("Period").agg(
         **{
             "Total sightings": ("Total sightings", np.sum),
             "Unique sightings": ("I3S ID", "count"),
@@ -467,7 +473,5 @@ def get_summary_stats(df):
     )
 
     summary_stats.drop(columns=["male_count", "female_count"], inplace=True)
-
-    return summary_stats
 
     return summary_stats

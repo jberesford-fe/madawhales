@@ -31,7 +31,7 @@ st.write(
 )
 
 
-raw_select = st.radio("Select a dataset", ["Sharks", "Megafauna", "Trip Counts"])
+raw_select = st.radio("Select a dataset", ["Sharks", "Megafauna", "Trip Details"])
 
 
 one_year_ago = datetime.now() - timedelta(days=365)
@@ -193,7 +193,7 @@ elif raw_select == "Megafauna":
             drop=True
         )[cols_megaf]
     )
-elif raw_select == "Trip Counts":
+elif raw_select == "Trip Details":
 
     trips = unique_trips_from_sightings(trip_counts, trip_cols)
 
