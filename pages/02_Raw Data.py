@@ -200,4 +200,4 @@ elif raw_select == "Trip Counts":
     st.dataframe(
         filter_df_on_dates(trips, start_date, end_date).reset_index(
     )
-    )    )
+    )
