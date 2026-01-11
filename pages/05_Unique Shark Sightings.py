@@ -38,4 +38,6 @@ else:
     df = mapUpdateKnownSharks(sightings_in_period, mapping_file)
     df = df[df["Total sightings"] > 0]
 
+st.write("This is a count of sharks by when they were first sighted. If a shark was sighted over multiple years, it will only appear in the first year it was seen.")
+
 st.dataframe(df.reset_index(drop=True))
