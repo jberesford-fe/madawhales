@@ -133,10 +133,11 @@ def unique_trips_from_sightings(trip_counts, trip_cols):
     Args:
         trip_counts (df): dataframe of sightings
     """
-    print(trip_counts.columns)
-    trips = trip_counts[trip_cols].drop_duplicates().reset_index(drop=True)
-    return trips
-
+    trips = trip_counts.rename(
+        columns={"_id": "trip_id"}, inplace=True)
+    
+    return trips[trip_cols].drop_duplicates().reset_index(drop=True)
+    
 def split_sightings_shark_megaf(all_sightings):
     """_summary_
 

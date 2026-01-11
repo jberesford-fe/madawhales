@@ -4,7 +4,7 @@ from app.utils import (check_password, get_file_from_s3, get_summary_stats,
                        mapUpdateKnownSharks)
 
 if not check_password():
-    st.stop()  # Do not continue if check_password is not True.
+    st.stop()  # Do not continue if check_password is not True.ga 
 
 
 st.title("Summary Statistics")
