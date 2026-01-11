@@ -214,8 +214,6 @@ def push_df_to_s3(bucket_name, object_key, dataframe):
         ContentType="application/octet-stream",
     )
 
-    st.info(f"Pushed {len(dataframe)} rows to s3://{bucket_name}/{object_key}")
-
 
 def map_un_classified_sharks(shark_sightings, mapping_file):
     """
