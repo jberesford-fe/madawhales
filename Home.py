@@ -6,4 +6,4 @@ st.set_page_config(
     layout="wide",
 )
 
-from app.landing-page import main
+from app.landingpage import main
