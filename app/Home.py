@@ -1,3 +1,5 @@
+print(".........I got here................", flush=True)
+
 import streamlit as st
 from utils import (
     check_password,
@@ -7,8 +9,6 @@ from utils import (
     push_df_to_s3,
     split_sightings_shark_megaf,
 )
-
-print(".........I got here................", flush=True)
 
 st.set_page_config(page_title="My Cool Streamlit App", layout="wide")
 
