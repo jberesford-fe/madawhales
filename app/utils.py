@@ -81,9 +81,7 @@ def convert_json_to_dataframe(results, tablet_ids):
 
     df_exploded = df.explode("sighting_repeat")
     df_sightings = pd.json_normalize(df_exploded["sighting_repeat"])
-    df_exploded = df_exploded.drop(columns=["sighting_repeat"]).reset_index(
-        drop=True
-    )
+    df_exploded = df_exploded.drop(columns=["sighting_repeat"]).reset_index(drop=True)
     all_sightings = pd.concat([df_exploded, df_sightings], axis=1)
 
     all_sightings.columns = all_sightings.columns.str.replace(
@@ -92,9 +90,7 @@ def convert_json_to_dataframe(results, tablet_ids):
 
     all_sightings = all_sightings.rename(columns={"shark_uuid": "sighting_id"})
     all_sightings["sighting_id"] = (
-        all_sightings["sighting_id"]
-        .str.replace("uuid:", "", regex=False)
-        .str[:13]
+        all_sightings["sighting_id"].str.replace("uuid:", "", regex=False).str[:13]
     )
     numbers = [
         "meteo",
@@ -104,9 +100,7 @@ def convert_json_to_dataframe(results, tablet_ids):
     ]
     for col in numbers:
         if col in all_sightings.columns:
-            all_sightings[col] = pd.to_numeric(
-                all_sightings[col], errors="coerce"
-            )
+            all_sightings[col] = pd.to_numeric(all_sightings[col], errors="coerce")
 
     if "start" in all_sightings.columns:
         all_sightings["start"] = pd.to_datetime(all_sightings["start"])
@@ -115,9 +109,7 @@ def convert_json_to_dataframe(results, tablet_ids):
     for col in dates:
         if col in all_sightings.columns:
             # Convert to datetime, coercing errors to NaT
-            all_sightings[col] = pd.to_datetime(
-                all_sightings[col], errors="coerce"
-            )
+            all_sightings[col] = pd.to_datetime(all_sightings[col], errors="coerce")
 
     all_sightings["survey_start"] = all_sightings["survey_start"].fillna(
         all_sightings["start"]
@@ -127,13 +119,11 @@ def convert_json_to_dataframe(results, tablet_ids):
         columns={"_id": "trip_id", "shark_uuid": "sighting_id"}, inplace=True
     )
 
-    all_sightings["sighting_id"] = all_sightings[
-        "sighting_id"
-    ].str.removeprefix("uuid:")
-
-    all_sightings["megaf_id"] = all_sightings["megaf_id"].str.removeprefix(
+    all_sightings["sighting_id"] = all_sightings["sighting_id"].str.removeprefix(
         "uuid:"
     )
+
+    all_sightings["megaf_id"] = all_sightings["megaf_id"].str.removeprefix("uuid:")
 
     return all_sightings, df
 
@@ -302,9 +292,7 @@ def process_classifier_form_and_push_S3(
     return combined_map
 
 
-def process_classifier_form_and_delete_from_S3(
-    sighting_id, bucket_name, object_key
-):
+def process_classifier_form_and_delete_from_S3(sighting_id, bucket_name, object_key):
     # Fetch the existing data from S3
     existing_mapping = get_file_from_s3(
         bucket_name,
@@ -312,9 +300,7 @@ def process_classifier_form_and_delete_from_S3(
     )
 
     # Remove the row where sighting_id matches
-    updated_map = existing_mapping[
-        existing_mapping["sighting_id"] != sighting_id
-    ]
+    updated_map = existing_mapping[existing_mapping["sighting_id"] != sighting_id]
 
     # Push the updated DataFrame back to S3
     push_df_to_s3(
@@ -404,9 +390,7 @@ def mapUpdateKnownSharks(shark_sightings, mapping):
     merged_data["survey_start"] = pd.to_datetime(merged_data["survey_start"])
     merged_data["survey_start"] = merged_data["survey_start"].dt.date
 
-    merged_data["size"] = pd.to_numeric(
-        merged_data["size"], errors="coerce"
-    ).round(2)
+    merged_data["size"] = pd.to_numeric(merged_data["size"], errors="coerce").round(2)
 
     merged_data["survey_start"] = pd.to_datetime(merged_data["survey_start"])
 
