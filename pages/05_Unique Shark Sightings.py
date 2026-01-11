@@ -39,5 +39,3 @@ else:
     df = df[df["Total sightings"] > 0]
 
 st.dataframe(df.reset_index(drop=True))
-
-st.dataframe(df.reset_index(drop=True))

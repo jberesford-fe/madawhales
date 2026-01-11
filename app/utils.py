@@ -446,9 +446,9 @@ def get_summary_stats(df, frequency):
     if frequency =="All Time":
         df["Period"] = "All Years"
     elif frequency == "Yearly":
-        df['Period'] = df['survey_start'].dt.year
+        df['Period'] = df['first_sighting'].dt.to_period('Y')
     elif frequency == "Weekly":
-        df['Period'] = df['survey_start'].dt.to_period('W')
+        df['Period'] = df['first_sighting'].dt.to_period('W')
 
     summary_stats = df.groupby("Period").agg(
         **{
