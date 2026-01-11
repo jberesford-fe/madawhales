@@ -1,5 +1,6 @@
 import hmac
 import json
+import os
 from io import BytesIO
 
 import boto3
@@ -50,15 +51,14 @@ def import_data_from_api():
 
     url = base_url + f"/{form_id}/data.json"
 
-    st.session_state["username"] = st.secrets["kobo"]["username"]
-    st.session_state["password"] = st.secrets["kobo"]["password"]
+    username = os.environ.get("kobo_username")
+    password = os.environ.get("kobo_password")
 
-    response = requests.get(
-        url, auth=(st.session_state["username"], st.session_state["password"])
-    )
-    data = json.loads(response.text)
-    results = data["results"]
+    response = requests.get(url, auth=(username, password), timeout=60)
+    response.raise_for_status()
 
+    data = response.json()
+    results = data.get("results", [])
     return results
 
 
@@ -167,62 +167,54 @@ def filter_df_on_dates(df, start_date, end_date):
     return df_filtered_dates
 
 
+@st.cache_resource
+def get_s3_client():
+    # Optional: fast fail if env vars are missing (nice UX, no network)
+    required = ["AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_DEFAULT_REGION"]
+    missing = [k for k in required if not os.environ.get(k)]
+    if missing:
+        raise RuntimeError(f"Missing AWS env vars: {', '.join(missing)}")
+
+    # Strong check: validates creds actually work (one network call, cached)
+    boto3.client("sts").get_caller_identity()
+
+    return boto3.client("s3")
+
+
 # Amazon s3 interactions
 def get_file_from_s3(bucket_name, object_key):
-    """Get file from S3
-
-    Args:
-        bucket_name (str): login to aws console
-        object_key (str): associated with IAM user role called streamlit-access
-
-    Returns:
-        df: file from S3
-    """
-    s3_resource = boto3.resource(
-        "s3",
-        region_name=st.secrets["aws"]["AWS_DEFAULT_REGION"],
-        aws_access_key_id=st.secrets["aws"]["AWS_ACCESS_KEY_ID"],
-        aws_secret_access_key=st.secrets["aws"]["AWS_SECRET_ACCESS_KEY"],
-    )
-    s3_object = s3_resource.Object(bucket_name, object_key)
+    try:
+        s3 = get_s3_client()
+    except Exception as e:
+        st.error("AWS not configured correctly.")
+        st.exception(e)
+        st.stop()
 
     buffer = BytesIO()
-    s3_object.download_fileobj(buffer)
+    s3.download_fileobj(bucket_name, object_key, buffer)
     buffer.seek(0)
-    map = pd.read_parquet(buffer)
-
-    return map
+    return pd.read_parquet(buffer)
 
 
 def push_df_to_s3(bucket_name, object_key, dataframe):
-    """Push dataframe to S3
-
-    Args:
-        bucket_name (str): mada-whales-python
-        object_key (str): folder / file_name.parquet
-        dataframe (df): any dataframe, it will get converted to parquet
-
-    Returns:
-        _type_: _description_
-    """
-    s3_resource = boto3.resource(
-        "s3",
-        region_name=st.secrets["aws"]["AWS_DEFAULT_REGION"],
-        aws_access_key_id=st.secrets["aws"]["AWS_ACCESS_KEY_ID"],
-        aws_secret_access_key=st.secrets["aws"]["AWS_SECRET_ACCESS_KEY"],
-    )
+    try:
+        s3 = get_s3_client()
+    except Exception as e:
+        st.error("AWS not configured correctly.")
+        st.exception(e)
+        st.stop()
 
     parquet_buffer = BytesIO()
     dataframe.to_parquet(parquet_buffer, index=False)
 
-    s3_object = s3_resource.Object(bucket_name, object_key)
-    s3_object.put(Body=parquet_buffer.getvalue())
-
-    print(
-        f"""{dataframe} pushed to S3 bucket
-            {bucket_name} with key
-            {object_key}"""
+    s3.put_object(
+        Bucket=bucket_name,
+        Key=object_key,
+        Body=parquet_buffer.getvalue(),
+        ContentType="application/octet-stream",
     )
+
+    st.info(f"Pushed {len(dataframe)} rows to s3://{bucket_name}/{object_key}")
 
 
 def map_un_classified_sharks(shark_sightings, mapping_file):
