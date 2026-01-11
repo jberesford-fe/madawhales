@@ -19,6 +19,9 @@ megaf_sightings = get_file_from_s3(
     bucket_name="mada-whales-python", object_key="megaf/sightings.parquet"
 )
 
+trip_counts = get_file_from_s3(
+    bucket_name="mada-whales-python", object_key="sharks/trips.parquet"
+)
 
 st.title("About Page")
 st.write(
@@ -27,7 +30,7 @@ st.write(
 )
 
 
-raw_select = st.radio("Select a dataset", ["Sharks", "Megafauna"])
+raw_select = st.radio("Select a dataset", ["Sharks", "Megafauna", "Trip Counts"])
 
 
 one_year_ago = datetime.now() - timedelta(days=365)
@@ -161,5 +164,9 @@ elif raw_select == "Megafauna":
         filter_df_on_dates(megaf_sightings, start_date, end_date).reset_index(
             drop=True
         )[cols_megaf]
+    )
+elif raw_select == "Trip Counts":
+    st.dataframe(
+        filter_df_on_dates(trip_counts, start_date, end_date).reset_index(
     )
     )
