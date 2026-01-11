@@ -442,7 +442,7 @@ def mapUpdateKnownSharks(shark_sightings, mapping):
 # Summary statistics
 def get_summary_stats(df, frequency):
     # Add a constant column 'Year' with value 'All Years'
-    
+    print(df.columns)
     if frequency =="All Time":
         df["Period"] = "All Years"
     elif frequency == "Yearly":
