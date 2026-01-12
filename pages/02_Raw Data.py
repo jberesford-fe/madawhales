@@ -2,8 +2,12 @@ from datetime import datetime, timedelta
 
 import streamlit as st
 
-from app.utils import (check_password, filter_df_on_dates, get_file_from_s3,
-                       unique_trips_from_sightings)
+from app.utils import (
+    check_password,
+    filter_df_on_dates,
+    get_file_from_s3,
+    unique_trips_from_sightings,
+)
 
 if not check_password():
     st.stop()  # Do not continue if check_password is not True.
@@ -194,10 +198,8 @@ elif raw_select == "Megafauna":
         )[cols_megaf]
     )
 elif raw_select == "Trip Details":
-
     trips = unique_trips_from_sightings(trip_counts, trip_cols)
 
     st.dataframe(
-        filter_df_on_dates(trips, start_date, end_date).reset_index(
-    )
+        filter_df_on_dates(trips, start_date, end_date).reset_index(), hide_index=True
     )
