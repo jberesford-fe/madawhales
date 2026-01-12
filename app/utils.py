@@ -127,17 +127,18 @@ def convert_json_to_dataframe(results, tablet_ids):
 
     return all_sightings, df
 
+
 def unique_trips_from_sightings(trip_counts, trip_cols):
     """Take the sightings data, pull out trip info and drop duplicates
 
     Args:
         trip_counts (df): dataframe of sightings
     """
-    trips = trip_counts.rename(
-        columns={"_id": "trip_id"}, inplace=True)
-    
+    trips = trip_counts.rename(columns={"_id": "trip_id"})
+
     return trips[trip_cols].drop_duplicates().reset_index(drop=True)
-    
+
+
 def split_sightings_shark_megaf(all_sightings):
     """_summary_
 
@@ -445,12 +446,12 @@ def get_summary_stats(df, frequency):
 
     df["First sighting"] = pd.to_datetime(df["First sighting"])
 
-    if frequency =="All Time":
+    if frequency == "All Time":
         df["Period"] = "All Years"
     elif frequency == "Yearly":
-        df['Period'] = df['First sighting'].dt.to_period('Y')
+        df["Period"] = df["First sighting"].dt.to_period("Y")
     elif frequency == "Weekly":
-        df['Period'] = df['First sighting'].dt.to_period('W')
+        df["Period"] = df["First sighting"].dt.to_period("W")
 
     summary_stats = df.groupby("Period").agg(
         **{
