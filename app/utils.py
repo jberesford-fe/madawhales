@@ -53,36 +53,12 @@ def import_data_from_api():
 
     username = os.environ.get("kobo_username")
     password = os.environ.get("kobo_password")
-    print(
-        "KOBO_DEBUG has_user=%s has_pass=%s"
-        % (bool(username), bool(password))
-    )
 
     response = requests.get(url, auth=(username, password), timeout=60)
-    print(
-        "KOBO_DEBUG status=%s content_type=%s"
-        % (response.status_code, response.headers.get("content-type"))
-    )
     response.raise_for_status()
 
     data = response.json()
     results = data.get("results", [])
-    print("KOBO_DEBUG result_count=%s" % len(results))
-    if results:
-        first = results[0]
-        print(
-            "KOBO_DEBUG has_start=%s has_survey_start=%s has_sighting_repeat=%s"
-            % (
-                "start" in first,
-                "survey_start" in first,
-                "sighting_repeat" in first,
-            )
-        )
-        if first.get("sighting_repeat"):
-            print(
-                "KOBO_DEBUG first_sighting_keys=%s"
-                % sorted(first["sighting_repeat"][0].keys())
-            )
     return results
 
 
@@ -135,9 +111,13 @@ def convert_json_to_dataframe(results, tablet_ids):
             # Convert to datetime, coercing errors to NaT
             all_sightings[col] = pd.to_datetime(all_sightings[col], errors="coerce")
 
-    all_sightings["survey_start"] = all_sightings["survey_start"].fillna(
-        all_sightings["start"]
-    )
+    if "survey_start" not in all_sightings.columns:
+        all_sightings["survey_start"] = pd.NaT
+
+    if "start" in all_sightings.columns:
+        all_sightings["survey_start"] = all_sightings["survey_start"].fillna(
+            all_sightings["start"]
+        )
 
     all_sightings.rename(
         columns={"_id": "trip_id", "shark_uuid": "sighting_id"}, inplace=True
@@ -147,7 +127,10 @@ def convert_json_to_dataframe(results, tablet_ids):
         "uuid:"
     )
 
-    all_sightings["megaf_id"] = all_sightings["megaf_id"].str.removeprefix("uuid:")
+    if "megaf_id" in all_sightings.columns:
+        all_sightings["megaf_id"] = all_sightings["megaf_id"].str.removeprefix(
+            "uuid:"
+        )
 
     return all_sightings, df
 
@@ -160,7 +143,7 @@ def unique_trips_from_sightings(trip_counts, trip_cols):
     """
     trips = trip_counts.rename(columns={"_id": "trip_id"})
 
-    return trips[trip_cols].drop_duplicates().reset_index(drop=True)
+    return trips.reindex(columns=trip_cols).drop_duplicates().reset_index(drop=True)
 
 
 def split_sightings_shark_megaf(all_sightings):
@@ -203,6 +186,11 @@ def filter_df_on_dates(df, start_date, end_date):
     ]
 
     return df_filtered_dates
+
+
+def align_dataframe_columns(df, columns):
+    """Return a copy with a stable column set and ordering."""
+    return df.reindex(columns=columns)
 
 
 @st.cache_resource

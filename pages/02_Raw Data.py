@@ -3,6 +3,7 @@ from datetime import datetime, timedelta
 import streamlit as st
 
 from app.utils import (
+    align_dataframe_columns,
     check_password,
     filter_df_on_dates,
     get_file_from_s3,
@@ -226,31 +227,42 @@ raw_select = st.radio(
 
 if raw_select == "Sharks":
     st.dataframe(
-        filter_df_on_dates(shark_sightings, start_date, end_date).reset_index(
-            drop=True
-        )[cols_sharks]
+        align_dataframe_columns(
+            filter_df_on_dates(shark_sightings, start_date, end_date).reset_index(
+                drop=True
+            ),
+            cols_sharks,
+        )
     )
 
 elif raw_select == "Megafauna":
     st.dataframe(
-        filter_df_on_dates(megaf_sightings, start_date, end_date).reset_index(
-            drop=True
-        )[cols_megaf]
+        align_dataframe_columns(
+            filter_df_on_dates(megaf_sightings, start_date, end_date).reset_index(
+                drop=True
+            ),
+            cols_megaf,
+        )
     )
 elif raw_select == "Chasse":
     st.caption(
         "This view includes chasse records, including rows where no shark was seen."
     )
     st.dataframe(
-        filter_df_on_dates(chasse_sightings, start_date, end_date).reset_index(
-            drop=True
-        )[
+        align_dataframe_columns(
+            filter_df_on_dates(chasse_sightings, start_date, end_date).reset_index(
+                drop=True
+            ),
             cols_chasse
-        ]
+        )
     )
 elif raw_select == "Trip Details":
     trips = unique_trips_from_sightings(trip_counts, trip_cols)
 
     st.dataframe(
-        filter_df_on_dates(trips, start_date, end_date).reset_index(), hide_index=True
+        align_dataframe_columns(
+            filter_df_on_dates(trips, start_date, end_date).reset_index(drop=True),
+            trip_cols,
+        ),
+        hide_index=True,
     )
