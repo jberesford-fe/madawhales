@@ -33,6 +33,24 @@ trip_counts = get_file_from_s3(
     bucket_name="mada-whales-python", object_key="sharks/trips.parquet"
 )
 
+
+def dataset_summary(name, df):
+    dates = pd.to_datetime(df["survey_start"], errors="coerce", utc=True).dropna()
+    min_date = dates.min().date() if not dates.empty else None
+    max_date = dates.max().date() if not dates.empty else None
+    return f"{name}:rows={len(df)} min={min_date} max={max_date}"
+
+
+print(
+    "RAW_PAGE_DEBUG %s | %s | %s | %s"
+    % (
+        dataset_summary("sharks", shark_sightings),
+        dataset_summary("megaf", megaf_sightings),
+        dataset_summary("chasse", chasse_sightings),
+        dataset_summary("trips", trip_counts),
+    )
+)
+
 st.title("About Page")
 st.write(
     """This is the About Page.
