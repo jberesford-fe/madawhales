@@ -105,7 +105,11 @@ chart_cols = st.columns(3)
 def make_bar_chart(data, value_column, title):
     return (
         alt.Chart(data)
-        .mark_bar(cornerRadiusTopLeft=4, cornerRadiusTopRight=4)
+        .mark_bar(
+            cornerRadiusTopLeft=4,
+            cornerRadiusTopRight=4,
+            color="#2A6F97",
+        )
         .encode(
             x=alt.X("Period:N", sort=None, title=None),
             y=alt.Y(f"{value_column}:Q", title=title),
