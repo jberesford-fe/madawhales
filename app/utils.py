@@ -49,16 +49,22 @@ def import_data_from_api():
     base_url = "https://kf.kobotoolbox.org/api/v2/assets"
     form_id = "aJ5NwkApvziLAUE7i9eHcn"
 
-    url = base_url + f"/{form_id}/data.json"
+    url = base_url + f"/{form_id}/data.json?limit=1000"
 
     username = os.environ.get("kobo_username")
     password = os.environ.get("kobo_password")
 
-    response = requests.get(url, auth=(username, password), timeout=60)
-    response.raise_for_status()
+    results = []
+    next_url = url
 
-    data = response.json()
-    results = data.get("results", [])
+    while next_url:
+        response = requests.get(next_url, auth=(username, password), timeout=60)
+        response.raise_for_status()
+
+        data = response.json()
+        results.extend(data.get("results", []))
+        next_url = data.get("next")
+
     return results
 
 
