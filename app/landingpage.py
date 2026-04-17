@@ -34,6 +34,16 @@ def main():
     shark_sightings, megaf_sightings, chasse_sightings = split_sightings_shark_megaf(
         all_sightings
     )
+    print(
+        "RAW_DEBUG counts all=%s sharks=%s megaf=%s chasse=%s trips=%s"
+        % (
+            len(all_sightings),
+            len(shark_sightings),
+            len(megaf_sightings),
+            len(chasse_sightings),
+            len(trips),
+        )
+    )
     push_df_to_s3("mada-whales-python", "sharks/sightings.parquet", shark_sightings)
     push_df_to_s3("mada-whales-python", "megaf/sightings.parquet", megaf_sightings)
     push_df_to_s3("mada-whales-python", "chasse/sightings.parquet", chasse_sightings)
