@@ -112,6 +112,8 @@ def make_bar_chart(data, value_column, title):
             cornerRadiusTopRight=4,
             color="#2A6F97",
             opacity=1,
+            fill="#2A6F97",
+            fillOpacity=1,
             stroke="#A9D6E5",
             strokeWidth=1,
         )
