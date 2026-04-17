@@ -42,20 +42,6 @@ detail_2.metric(
     f"{100 - all_time_row['Male % of total']:.1f}%"
 )
 
-all_time_table = pd.DataFrame(
-    [
-        {
-            "Period": "All Time",
-            "Total sightings": int(all_time_row["Total sightings"]),
-            "Unique sharks": int(all_time_row["Unique sightings"]),
-            "Sightings per shark": round(float(all_time_row["Sightings per shark"]), 2),
-            "Average size (m)": round(float(all_time_row["Average size"]), 2),
-            "Male % of total": round(float(all_time_row["Male % of total"]), 1),
-        }
-    ]
-)
-st.dataframe(all_time_table, hide_index=True, use_container_width=True)
-
 st.subheader("Trends")
 trend_frequency = st.radio(
     "View trend table by",
@@ -66,8 +52,30 @@ trend_frequency = st.radio(
 trend_stats = get_summary_stats(known_sharks.copy(), frequency=trend_frequency).reset_index()
 trend_stats = trend_stats.rename(columns={"Unique sightings": "Unique sharks"})
 
+trip_periods = shark_sightings.copy()
+trip_periods["survey_start"] = pd.to_datetime(
+    trip_periods["survey_start"], errors="coerce", utc=True
+)
+trip_periods = trip_periods.dropna(subset=["survey_start"])
+
+if trend_frequency == "Yearly":
+    trip_periods["Period"] = trip_periods["survey_start"].dt.to_period("Y")
+else:
+    trip_periods["Period"] = trip_periods["survey_start"].dt.to_period("W")
+
+trip_counts = (
+    trip_periods.groupby("Period")["trip_id"]
+    .nunique()
+    .reset_index(name="Trips")
+)
+
+trend_stats = trip_counts.merge(trend_stats, on="Period", how="right")
+
 if "Period" in trend_stats.columns:
     trend_stats["Period"] = trend_stats["Period"].astype(str)
+
+if "Trips" in trend_stats.columns:
+    trend_stats["Trips"] = trend_stats["Trips"].fillna(0).astype(int)
 
 if "Male % of total" in trend_stats.columns:
     trend_stats["Male % of total"] = trend_stats["Male % of total"].round(1)
@@ -77,5 +85,17 @@ if "Sightings per shark" in trend_stats.columns:
 
 if "Average size" in trend_stats.columns:
     trend_stats["Average size"] = trend_stats["Average size"].round(2)
+
+trend_stats = trend_stats[
+    [
+        "Period",
+        "Trips",
+        "Total sightings",
+        "Unique sharks",
+        "Sightings per shark",
+        "Average size",
+        "Male % of total",
+    ]
+]
 
 st.dataframe(trend_stats, hide_index=True, use_container_width=True)
