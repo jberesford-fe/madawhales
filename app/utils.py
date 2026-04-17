@@ -53,12 +53,36 @@ def import_data_from_api():
 
     username = os.environ.get("kobo_username")
     password = os.environ.get("kobo_password")
+    print(
+        "KOBO_DEBUG has_user=%s has_pass=%s"
+        % (bool(username), bool(password))
+    )
 
     response = requests.get(url, auth=(username, password), timeout=60)
+    print(
+        "KOBO_DEBUG status=%s content_type=%s"
+        % (response.status_code, response.headers.get("content-type"))
+    )
     response.raise_for_status()
 
     data = response.json()
     results = data.get("results", [])
+    print("KOBO_DEBUG result_count=%s" % len(results))
+    if results:
+        first = results[0]
+        print(
+            "KOBO_DEBUG has_start=%s has_survey_start=%s has_sighting_repeat=%s"
+            % (
+                "start" in first,
+                "survey_start" in first,
+                "sighting_repeat" in first,
+            )
+        )
+        if first.get("sighting_repeat"):
+            print(
+                "KOBO_DEBUG first_sighting_keys=%s"
+                % sorted(first["sighting_repeat"][0].keys())
+            )
     return results
 
 
