@@ -1,3 +1,4 @@
+import altair as alt
 import pandas as pd
 import streamlit as st
 
@@ -101,15 +102,39 @@ trend_stats = trend_stats[
 st.subheader("Charts")
 chart_cols = st.columns(3)
 
-chart_data = trend_stats.set_index("Period")
+def make_bar_chart(data, value_column, title):
+    return (
+        alt.Chart(data)
+        .mark_bar(cornerRadiusTopLeft=4, cornerRadiusTopRight=4)
+        .encode(
+            x=alt.X("Period:N", sort=None, title=None),
+            y=alt.Y(f"{value_column}:Q", title=title),
+            tooltip=[
+                alt.Tooltip("Period:N", title="Period"),
+                alt.Tooltip(f"{value_column}:Q", title=title, format=",.2f"),
+            ],
+        )
+        .properties(height=280)
+        .interactive()
+    )
+
 
 chart_cols[0].caption("Trips")
-chart_cols[0].line_chart(chart_data[["Trips"]], use_container_width=True)
+chart_cols[0].altair_chart(
+    make_bar_chart(trend_stats, "Trips", "Trips"),
+    use_container_width=True,
+)
 
 chart_cols[1].caption("Total Sightings")
-chart_cols[1].line_chart(chart_data[["Total sightings"]], use_container_width=True)
+chart_cols[1].altair_chart(
+    make_bar_chart(trend_stats, "Total sightings", "Total sightings"),
+    use_container_width=True,
+)
 
-chart_cols[2].caption("Unique Sharks")
-chart_cols[2].line_chart(chart_data[["Unique sharks"]], use_container_width=True)
+chart_cols[2].caption("New Sharks Seen")
+chart_cols[2].altair_chart(
+    make_bar_chart(trend_stats, "Unique sharks", "New sharks seen"),
+    use_container_width=True,
+)
 
 st.dataframe(trend_stats, hide_index=True, use_container_width=True)
