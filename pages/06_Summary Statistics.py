@@ -74,6 +74,8 @@ trip_counts = (
 
 trend_stats = trip_counts.merge(trend_stats, on="Period", how="right")
 
+trend_stats["Chart date"] = trend_stats["Period"].dt.start_time
+
 if "Period" in trend_stats.columns:
     trend_stats["Period"] = trend_stats["Period"].astype(str)
 
@@ -88,6 +90,12 @@ if "Sightings per shark" in trend_stats.columns:
 
 if "Average size" in trend_stats.columns:
     trend_stats["Average size"] = trend_stats["Average size"].round(2)
+
+chart_data = trend_stats.copy()
+if trend_frequency == "Yearly":
+    chart_data["Chart label"] = chart_data["Chart date"].dt.strftime("%Y")
+else:
+    chart_data["Chart label"] = chart_data["Chart date"].dt.strftime("%Y-%m-%d")
 
 trend_stats = trend_stats[
     [
@@ -108,6 +116,8 @@ def make_bar_chart(data, value_column, title):
     return (
         alt.Chart(data)
         .mark_bar(
+            filled=True,
+            size=24 if trend_frequency == "Yearly" else 10,
             cornerRadiusTopLeft=4,
             cornerRadiusTopRight=4,
             color="#2A6F97",
@@ -118,7 +128,12 @@ def make_bar_chart(data, value_column, title):
             strokeWidth=1,
         )
         .encode(
-            x=alt.X("Period:N", sort=None, title=None),
+            x=alt.X(
+                "Chart label:N",
+                title=None,
+                sort=None,
+                axis=alt.Axis(labelAngle=0),
+            ),
             y=alt.Y(f"{value_column}:Q", title=title),
             color=alt.value("#2A6F97"),
             tooltip=[
@@ -135,19 +150,19 @@ def make_bar_chart(data, value_column, title):
 
 chart_cols[0].caption("Trips")
 chart_cols[0].altair_chart(
-    make_bar_chart(trend_stats, "Trips", "Trips"),
+    make_bar_chart(chart_data, "Trips", "Trips"),
     use_container_width=True,
 )
 
 chart_cols[1].caption("Total Sightings")
 chart_cols[1].altair_chart(
-    make_bar_chart(trend_stats, "Total sightings", "Total sightings"),
+    make_bar_chart(chart_data, "Total sightings", "Total sightings"),
     use_container_width=True,
 )
 
 chart_cols[2].caption("New Sharks Seen")
 chart_cols[2].altair_chart(
-    make_bar_chart(trend_stats, "Unique sharks", "New sharks seen"),
+    make_bar_chart(chart_data, "Unique sharks", "New sharks seen"),
     use_container_width=True,
 )
 
