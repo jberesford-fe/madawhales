@@ -98,4 +98,18 @@ trend_stats = trend_stats[
     ]
 ]
 
+st.subheader("Charts")
+chart_cols = st.columns(3)
+
+chart_data = trend_stats.set_index("Period")
+
+chart_cols[0].caption("Trips")
+chart_cols[0].line_chart(chart_data[["Trips"]], use_container_width=True)
+
+chart_cols[1].caption("Total Sightings")
+chart_cols[1].line_chart(chart_data[["Total sightings"]], use_container_width=True)
+
+chart_cols[2].caption("Unique Sharks")
+chart_cols[2].line_chart(chart_data[["Unique sharks"]], use_container_width=True)
+
 st.dataframe(trend_stats, hide_index=True, use_container_width=True)
