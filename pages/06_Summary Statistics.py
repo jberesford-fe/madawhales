@@ -23,6 +23,7 @@ shark_sightings = get_file_from_s3(
 )
 
 known_sharks = mapUpdateKnownSharks(shark_sightings, mapping_file)
+total_trips = shark_sightings["trip_id"].dropna().nunique()
 
 all_time_stats = get_summary_stats(known_sharks.copy(), frequency="All Time").reset_index()
 all_time_row = all_time_stats.iloc[0]
@@ -30,11 +31,12 @@ all_time_row = all_time_stats.iloc[0]
 st.subheader("All Time")
 st.caption("A quick snapshot of the full identified shark dataset.")
 
-metric_1, metric_2, metric_3, metric_4 = st.columns(4)
-metric_1.metric("Total sightings", f"{int(all_time_row['Total sightings']):,}")
-metric_2.metric("Unique sharks", f"{int(all_time_row['Unique sightings']):,}")
-metric_3.metric("Sightings per shark", f"{all_time_row['Sightings per shark']:.2f}")
-metric_4.metric("Average size", f"{all_time_row['Average size']:.2f} m")
+metric_1, metric_2, metric_3, metric_4, metric_5 = st.columns(5)
+metric_1.metric("Total trips", f"{int(total_trips):,}")
+metric_2.metric("Total sightings", f"{int(all_time_row['Total sightings']):,}")
+metric_3.metric("Unique sharks", f"{int(all_time_row['Unique sightings']):,}")
+metric_4.metric("Sightings per shark", f"{all_time_row['Sightings per shark']:.2f}")
+metric_5.metric("Average size", f"{all_time_row['Average size']:.2f} m")
 
 detail_1, detail_2 = st.columns(2)
 detail_1.metric("Male % of total", f"{all_time_row['Male % of total']:.1f}%")
@@ -109,10 +111,14 @@ def make_bar_chart(data, value_column, title):
             cornerRadiusTopLeft=4,
             cornerRadiusTopRight=4,
             color="#2A6F97",
+            opacity=1,
+            stroke="#A9D6E5",
+            strokeWidth=1,
         )
         .encode(
             x=alt.X("Period:N", sort=None, title=None),
             y=alt.Y(f"{value_column}:Q", title=title),
+            color=alt.value("#2A6F97"),
             tooltip=[
                 alt.Tooltip("Period:N", title="Period"),
                 alt.Tooltip(f"{value_column}:Q", title=title, format=",.2f"),
@@ -120,6 +126,8 @@ def make_bar_chart(data, value_column, title):
         )
         .properties(height=280)
         .interactive()
+        .configure_view(strokeOpacity=0)
+        .configure_axis(gridColor="#4A5568")
     )
 
 
