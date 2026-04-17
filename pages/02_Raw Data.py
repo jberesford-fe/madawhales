@@ -24,6 +24,10 @@ megaf_sightings = get_file_from_s3(
     bucket_name="mada-whales-python", object_key="megaf/sightings.parquet"
 )
 
+chasse_sightings = get_file_from_s3(
+    bucket_name="mada-whales-python", object_key="chasse/sightings.parquet"
+)
+
 trip_counts = get_file_from_s3(
     bucket_name="mada-whales-python", object_key="sharks/trips.parquet"
 )
@@ -33,10 +37,6 @@ st.write(
     """This is the About Page.
     Here you can share information about your app or project."""
 )
-
-
-raw_select = st.radio("Select a dataset", ["Sharks", "Megafauna", "Trip Details"])
-
 
 one_year_ago = datetime.now() - timedelta(days=365)
 start_date = st.date_input("Start date", value=one_year_ago)
@@ -157,6 +157,42 @@ cols_megaf = [
     "rb_in_chasse",
 ]
 
+cols_chasse = [
+    "trip_id",
+    "survey_start",
+    "username",
+    "observer",
+    "operator",
+    "guide",
+    "day_type",
+    "meteo",
+    "sea_state",
+    "visibility",
+    "sst",
+    "tablet_name",
+    "sighting_number",
+    "sighting_id",
+    "chasse_id",
+    "rb_in_chasse",
+    "localisation",
+    "taille_chasse",
+    "taille_chasse_fish",
+    "shark_geo",
+    "chasse_geo",
+    "left_id",
+    "right_id",
+    "sex",
+    "size",
+    "scars",
+    "behaviour",
+    "boats_min",
+    "boats_max",
+    "end_encounter",
+    "surrounding_animals",
+    "surrounding_objects",
+    "fish_notes",
+]
+
 trip_cols = [
     "trip_id",
     "survey_start",
@@ -184,6 +220,10 @@ trip_cols = [
     "tablet_name",
 ]
 
+raw_select = st.radio(
+    "Select a dataset", ["Sharks", "Megafauna", "Chasse", "Trip Details"]
+)
+
 if raw_select == "Sharks":
     st.dataframe(
         filter_df_on_dates(shark_sightings, start_date, end_date).reset_index(
@@ -196,6 +236,17 @@ elif raw_select == "Megafauna":
         filter_df_on_dates(megaf_sightings, start_date, end_date).reset_index(
             drop=True
         )[cols_megaf]
+    )
+elif raw_select == "Chasse":
+    st.caption(
+        "This view includes chasse records, including rows where no shark was seen."
+    )
+    st.dataframe(
+        filter_df_on_dates(chasse_sightings, start_date, end_date).reset_index(
+            drop=True
+        )[
+            cols_chasse
+        ]
     )
 elif raw_select == "Trip Details":
     trips = unique_trips_from_sightings(trip_counts, trip_cols)

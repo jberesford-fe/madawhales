@@ -145,7 +145,7 @@ def split_sightings_shark_megaf(all_sightings):
     Args:
         all_sightings (_type_): _description_
     """
-    # Split the data into two dataframes
+    # Split the data into three dataframes
     shark_sightings = all_sightings[
         (all_sightings["megaf_or_shark"].isin(["shark", "chasse"]))
         & all_sightings["sighting_id"].notna()
@@ -154,7 +154,10 @@ def split_sightings_shark_megaf(all_sightings):
     # Filter for megafauna sightings where 'megaf_or_shark' is "megaf"
     megaf_sightings = all_sightings[all_sightings["megaf_or_shark"] == "megaf"]
 
-    return shark_sightings, megaf_sightings
+    # Keep chasse as its own dataset so raw data can show chasse-only records too.
+    chasse_sightings = all_sightings[all_sightings["megaf_or_shark"] == "chasse"]
+
+    return shark_sightings, megaf_sightings, chasse_sightings
 
 
 def filter_df_on_dates(df, start_date, end_date):
@@ -313,6 +316,25 @@ def process_classifier_form_and_delete_from_S3(sighting_id, bucket_name, object_
     return updated_map
 
 
+def add_sighting_coordinates(df):
+    geo_source = None
+    for candidate in ["shark_geo", "chasse_geo"]:
+        if candidate in df.columns:
+            geo_source = candidate
+            break
+
+    if geo_source is None:
+        df["latitude"] = np.nan
+        df["longitude"] = np.nan
+        return df
+
+    coords = df[geo_source].fillna("").astype(str).str.split()
+    df["latitude"] = pd.to_numeric(coords.str[0], errors="coerce")
+    df["longitude"] = pd.to_numeric(coords.str[1], errors="coerce")
+
+    return df
+
+
 # Classified sightings page
 
 
@@ -322,12 +344,15 @@ def mapUpdateClassified(shark_sightings, mapping):
     result = result[mask]
     result["survey_start"] = pd.to_datetime(result["survey_start"])
     result["survey_start"] = result["survey_start"].dt.date
+    result = add_sighting_coordinates(result)
 
     result = result[
         [
             "sighting_id",
             "i3s_id",
             "survey_start",
+            "longitude",
+            "latitude",
             "tablet_name",
             "observer",
             "operator",
@@ -353,12 +378,15 @@ def mapUpdateUnClassified(shark_sightings, mapping):
     result = pd.merge(shark_sightings, mapping, on="sighting_id", how="outer")
 
     result = result[~result["i3s_id"].str.match(r"MD-\d{3}$", na=False)]
+    result = add_sighting_coordinates(result)
 
     result = result[
         [
             "sighting_id",
             "left_id",
             "survey_start",
+            "longitude",
+            "latitude",
             "tablet_name",
             "observer",
             "operator",

@@ -31,9 +31,12 @@ def main():
     results = import_data_from_api()
     tablet_ids = import_tablet_ids_from_csv()
     all_sightings, trips = convert_json_to_dataframe(results, tablet_ids)
-    shark_sightings, megaf_sightings = split_sightings_shark_megaf(all_sightings)
+    shark_sightings, megaf_sightings, chasse_sightings = split_sightings_shark_megaf(
+        all_sightings
+    )
     push_df_to_s3("mada-whales-python", "sharks/sightings.parquet", shark_sightings)
     push_df_to_s3("mada-whales-python", "megaf/sightings.parquet", megaf_sightings)
+    push_df_to_s3("mada-whales-python", "chasse/sightings.parquet", chasse_sightings)
     push_df_to_s3("mada-whales-python", "sharks/trips.parquet", trips)
 
 
