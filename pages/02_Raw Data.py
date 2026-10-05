@@ -247,40 +247,72 @@ raw_select = st.radio(
 if raw_select == "Sharks":
     st.dataframe(
         align_dataframe_columns(
-            filter_df_on_dates(shark_sightings, start_date, end_date).reset_index(
-                drop=True
-            ),
+            filter_df_on_dates(
+                shark_sightings, start_date, end_date
+            )
+            .sort_values(
+                "survey_start",
+                ascending=False,
+                na_position="last",
+            )
+            .reset_index(drop=True),
             cols_sharks,
-        )
+        ),
+        hide_index=True,
     )
 
 elif raw_select == "Megafauna":
     st.dataframe(
         align_dataframe_columns(
-            filter_df_on_dates(megaf_sightings, start_date, end_date).reset_index(
-                drop=True
-            ),
+            filter_df_on_dates(
+                megaf_sightings, start_date, end_date
+            )
+            .sort_values(
+                "survey_start",
+                ascending=False,
+                na_position="last",
+            )
+            .reset_index(drop=True),
             cols_megaf,
-        )
+        ),
+        hide_index=True,
     )
+
 elif raw_select == "Chasse":
     st.caption(
         "This view includes chasse records, including rows where no shark was seen."
     )
+
     st.dataframe(
         align_dataframe_columns(
-            filter_df_on_dates(chasse_sightings, start_date, end_date).reset_index(
-                drop=True
-            ),
-            cols_chasse
-        )
+            filter_df_on_dates(
+                chasse_sightings, start_date, end_date
+            )
+            .sort_values(
+                "survey_start",
+                ascending=False,
+                na_position="last",
+            )
+            .reset_index(drop=True),
+            cols_chasse,
+        ),
+        hide_index=True,
     )
+
 elif raw_select == "Trip Details":
     trips = unique_trips_from_sightings(trip_counts, trip_cols)
 
     st.dataframe(
         align_dataframe_columns(
-            filter_df_on_dates(trips, start_date, end_date).reset_index(drop=True),
+            filter_df_on_dates(
+                trips, start_date, end_date
+            )
+            .sort_values(
+                "survey_start",
+                ascending=False,
+                na_position="last",
+            )
+            .reset_index(drop=True),
             trip_cols,
         ),
         hide_index=True,
