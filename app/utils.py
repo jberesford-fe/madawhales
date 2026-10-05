@@ -49,19 +49,35 @@ def import_data_from_api():
     base_url = "https://kf.kobotoolbox.org/api/v2/assets"
     form_id = "aJ5NwkApvziLAUE7i9eHcn"
 
-    url = base_url + f"/{form_id}/data.json?limit=1000"
+    url = f"{base_url}/{form_id}/data.json?limit=1000"
 
-    username = os.environ.get("kobo_username")
-    password = os.environ.get("kobo_password")
+    # Get Kobo API token from Hugging Face secret
+    token = os.environ.get("KOBO_API_TOKEN")
+
+    if not token:
+        raise RuntimeError(
+            "KOBO_API_TOKEN is not configured. "
+            "Add it as a Secret in your Hugging Face Space settings."
+        )
+
+    headers = {
+        "Authorization": f"Token {token}"
+    }
 
     results = []
     next_url = url
 
     while next_url:
-        response = requests.get(next_url, auth=(username, password), timeout=60)
+        response = requests.get(
+            next_url,
+            headers=headers,
+            timeout=60
+        )
+
         response.raise_for_status()
 
         data = response.json()
+
         results.extend(data.get("results", []))
         next_url = data.get("next")
 
