@@ -1,26 +1,46 @@
 import hmac
 import os
 
-import streamlit as st
 
+def get_auth_pairs():
+    """Get all valid username/password pairs from Hugging Face secrets."""
 
-def get_auth_pair() -> tuple[str | None, str | None]:
-    # 1) Local `.streamlit/secrets.toml`
-    try:
-        auth = st.secrets["auth"]
-        return str(auth.get("username")), str(auth.get("password"))
-    except Exception:
-        pass
-    # 2) Hugging Face env vars
-    user = os.getenv("username")
-    pwd = os.getenv("password")
-    return user, pwd
+    return [
+        (
+            os.getenv("Username1_admin_password"),
+            os.getenv("Password1_admin_password"),
+        ),
+        (
+            os.getenv("username2_stu_stp"),
+            os.getenv("Password2_stu_stp"),
+        ),
+        (
+            os.getenv("username3_mada2026_Whaleshark26"),
+            os.getenv("Password3_mada2026_Whaleshark26"),
+        ),
+    ]
 
 
 def check_credentials(input_user: str, input_pwd: str) -> bool:
-    user, pwd = get_auth_pair()
-    if not user or not pwd:
-        return False
-    return hmac.compare_digest(input_user or "", user) and hmac.compare_digest(
-        input_pwd or "", pwd
-    )
+    """Return True if the supplied username/password matches any valid pair."""
+
+    for user, pwd in get_auth_pairs():
+
+        # Ignore pairs that haven't been configured
+        if not user or not pwd:
+            continue
+
+        username_matches = hmac.compare_digest(
+            input_user or "",
+            user,
+        )
+
+        password_matches = hmac.compare_digest(
+            input_pwd or "",
+            pwd,
+        )
+
+        if username_matches and password_matches:
+            return True
+
+    return False
