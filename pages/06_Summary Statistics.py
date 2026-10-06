@@ -554,3 +554,17 @@ st.dataframe(
     hide_index=True,
     use_container_width=True,
 )
+
+
+
+st.write("Mapping columns:")
+st.write(mapping_file.columns.tolist())
+
+st.write("Mapping sample:")
+st.dataframe(mapping_file.head(20))
+
+st.write("Mapping rows:", len(mapping_file))
+st.write(
+    "Unique sighting IDs:",
+    mapping_file["sighting_id"].nunique()
+)
