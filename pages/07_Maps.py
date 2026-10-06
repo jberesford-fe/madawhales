@@ -523,3 +523,15 @@ st.caption(
     "whale shark sightings, not estimated whale shark abundance. "
     "Differences in survey effort can affect apparent density."
 )
+
+st.write("Mapping columns:")
+st.write(mapping_file.columns.tolist())
+
+st.write("Mapping sample:")
+st.dataframe(mapping_file.head(20))
+
+st.write("Mapping rows:", len(mapping_file))
+st.write(
+    "Unique sighting IDs:",
+    mapping_file["sighting_id"].nunique()
+)
