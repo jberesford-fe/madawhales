@@ -137,70 +137,14 @@ map_lon = df["longitude"].median()
 # ---------------------------------------------------------
 # Create map
 # ---------------------------------------------------------
+import folium
+import streamlit as st
+from streamlit_folium import st_folium
 
 m = folium.Map(
-    location=[map_lat, map_lon],
+    location=[-13.3, 48.2],
     zoom_start=10,
-    tiles=None,
-    control_scale=True,
 )
-
-
-# Satellite imagery
-folium.TileLayer(
-    tiles=(
-        "https://server.arcgisonline.com/ArcGIS/rest/services/"
-        "World_Imagery/MapServer/tile/{z}/{y}/{x}"
-    ),
-    attr="Esri World Imagery",
-    name="Satellite",
-    overlay=False,
-    control=True,
-).add_to(m)
-
-
-# Optional normal map
-folium.TileLayer(
-    tiles="OpenStreetMap",
-    name="Street map",
-    overlay=False,
-    control=True,
-).add_to(m)
-
-
-# ---------------------------------------------------------
-# Animated heatmap
-# ---------------------------------------------------------
-
-HeatMapWithTime(
-    heat_data,
-    index=heat_years,
-    radius=25,
-    blur=0.8,
-    min_opacity=0.25,
-    max_opacity=0.8,
-    auto_play=False,
-    display_index=True,
-    use_local_extrema=False,
-).add_to(m)
-
-
-folium.LayerControl().add_to(m)
-
-
-# Fit map to actual data extent
-south = df["latitude"].min()
-north = df["latitude"].max()
-west = df["longitude"].min()
-east = df["longitude"].max()
-
-m.fit_bounds(
-    [
-        [south, west],
-        [north, east],
-    ]
-)
-
 
 # ---------------------------------------------------------
 # Display map
