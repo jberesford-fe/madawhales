@@ -52,13 +52,20 @@ df["survey_start"] = pd.to_datetime(
     utc=True,
 )
 
+coords = (
+    df["shark_geo"]
+    .fillna("")
+    .astype(str)
+    .str.split()
+)
+
 df["latitude"] = pd.to_numeric(
-    df["latitude"],
+    coords.str[0],
     errors="coerce",
 )
 
 df["longitude"] = pd.to_numeric(
-    df["longitude"],
+    coords.str[1],
     errors="coerce",
 )
 
