@@ -1,5 +1,5 @@
 from datetime import datetime, timedelta
-
+import pandas as pd
 import streamlit as st
 
 from app.utils import (check_password, filter_df_on_dates, get_file_from_s3,
