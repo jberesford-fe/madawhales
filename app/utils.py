@@ -370,73 +370,251 @@ def add_sighting_coordinates(df):
 
 
 # Classified sightings page
-
-
 def mapUpdateClassified(shark_sightings, mapping):
-    result = pd.merge(shark_sightings, mapping, on="sighting_id", how="outer")
-    mask = result["i3s_id"].str.match(r"^MD-\d{3}").fillna(False)
-    result = result[mask]
-    result["survey_start"] = pd.to_datetime(result["survey_start"])
-    result["survey_start"] = result["survey_start"].dt.date
+    result = pd.merge(
+        shark_sightings,
+        mapping,
+        on="sighting_id",
+        how="outer",
+    )
+
+    # -----------------------------------------------------
+    # Keep classified sharks
+    # -----------------------------------------------------
+
+    mask = (
+        result["i3s_id"]
+        .str.match(r"^MD-\d{3}$")
+        .fillna(False)
+    )
+
+    result = result[mask].copy()
+
+
+    # -----------------------------------------------------
+    # Clean date
+    # -----------------------------------------------------
+
+    result["survey_start"] = pd.to_datetime(
+        result["survey_start"],
+        errors="coerce",
+    )
+
+    result["survey_start"] = (
+        result["survey_start"]
+        .dt.date
+    )
+
+
+    # -----------------------------------------------------
+    # Add latitude / longitude
+    # -----------------------------------------------------
+
     result = add_sighting_coordinates(result)
 
-    result = result[
-        [
-            "sighting_id",
-            "i3s_id",
-            "survey_start",
-            "longitude",
-            "latitude",
-            "tablet_name",
-            "observer",
-            "operator",
-            "trip_id",
-            "sighting_number",
-            "sex",
-            "size",
-            "scars",
-            "biopsy",
-            "biopsy_number",
-            "tag",
-            "tag_no",
-        ]
+
+    # -----------------------------------------------------
+    # Create one scars field that works across form versions
+    #
+    # Old form:
+    #     scars
+    #
+    # 2026 form:
+    #     scar_module/scars_present
+    #
+    # Prefer the new field when it exists, otherwise fall
+    # back to the old scars field.
+    # -----------------------------------------------------
+
+    old_scars = (
+        result["scars"].copy()
+        if "scars" in result.columns
+        else pd.Series(
+            pd.NA,
+            index=result.index,
+        )
+    )
+
+    new_scars = (
+        result["scar_module/scars_present"].copy()
+        if "scar_module/scars_present" in result.columns
+        else pd.Series(
+            pd.NA,
+            index=result.index,
+        )
+    )
+
+    result["scars"] = (
+        new_scars
+        .combine_first(old_scars)
+    )
+
+
+    # -----------------------------------------------------
+    # Columns to show
+    # -----------------------------------------------------
+
+    columns = [
+        "sighting_id",
+        "i3s_id",
+        "survey_start",
+        "longitude",
+        "latitude",
+        "tablet_name",
+        "observer",
+        "operator",
+        "trip_id",
+        "sighting_number",
+        "sex",
+        "size",
+
+        # Combined old + new scars yes/no field
+        "scars",
+
+        # New 2026 scar module
+        "scar_module/exam_status",
+        "scar_module/examined",
+        "scar_module/scar_source",
+        "scar_module/regions_examined_codes",
+
+        # Existing biopsy fields
+        "biopsy",
+        "biopsy_number",
+
+        # Existing tag fields
+        "tag",
+        "tag_no",
+        "tag_deployed",
+
+        # New 2026 tag type
+        # Will simply be blank until it appears in Kobo data
+        "tag_type",
     ]
 
-    return result
 
-
-# Unclassified sightings page
+    # reindex means missing columns become blank rather than
+    # causing a KeyError
+    return result.reindex(
+        columns=columns
+    )
 
 
 def mapUpdateUnClassified(shark_sightings, mapping):
-    result = pd.merge(shark_sightings, mapping, on="sighting_id", how="outer")
+    result = pd.merge(
+        shark_sightings,
+        mapping,
+        on="sighting_id",
+        how="outer",
+    )
 
-    result = result[~result["i3s_id"].str.match(r"MD-\d{3}$", na=False)]
-    result = add_sighting_coordinates(result)
+
+    # -----------------------------------------------------
+    # Keep sightings that do NOT have a valid MD-### ID
+    # -----------------------------------------------------
 
     result = result[
-        [
-            "sighting_id",
-            "left_id",
-            "survey_start",
-            "longitude",
-            "latitude",
-            "tablet_name",
-            "observer",
-            "operator",
-            "trip_id",
-            "sighting_number",
-            "sex",
-            "size",
-            "scars",
-            "biopsy",
-            "biopsy_number",
-            "tag",
-            "tag_no",
-        ]
+        ~result["i3s_id"]
+        .str.match(
+            r"^MD-\d{3}$",
+            na=False,
+        )
+    ].copy()
+
+
+    # -----------------------------------------------------
+    # Clean date
+    # -----------------------------------------------------
+
+    result["survey_start"] = pd.to_datetime(
+        result["survey_start"],
+        errors="coerce",
+    )
+
+    result["survey_start"] = (
+        result["survey_start"]
+        .dt.date
+    )
+
+
+    # -----------------------------------------------------
+    # Add latitude / longitude
+    # -----------------------------------------------------
+
+    result = add_sighting_coordinates(result)
+
+
+    # -----------------------------------------------------
+    # Create one scars field that works across form versions
+    # -----------------------------------------------------
+
+    old_scars = (
+        result["scars"].copy()
+        if "scars" in result.columns
+        else pd.Series(
+            pd.NA,
+            index=result.index,
+        )
+    )
+
+    new_scars = (
+        result["scar_module/scars_present"].copy()
+        if "scar_module/scars_present" in result.columns
+        else pd.Series(
+            pd.NA,
+            index=result.index,
+        )
+    )
+
+    result["scars"] = (
+        new_scars
+        .combine_first(old_scars)
+    )
+
+
+    # -----------------------------------------------------
+    # Columns to show
+    # -----------------------------------------------------
+
+    columns = [
+        "sighting_id",
+        "left_id",
+        "survey_start",
+        "longitude",
+        "latitude",
+        "tablet_name",
+        "observer",
+        "operator",
+        "trip_id",
+        "sighting_number",
+        "sex",
+        "size",
+
+        # Combined old + new scars yes/no field
+        "scars",
+
+        # New 2026 scar module
+        "scar_module/exam_status",
+        "scar_module/examined",
+        "scar_module/scar_source",
+        "scar_module/regions_examined_codes",
+
+        # Existing biopsy fields
+        "biopsy",
+        "biopsy_number",
+
+        # Existing tag fields
+        "tag",
+        "tag_no",
+        "tag_deployed",
+
+        # New 2026 tag type
+        "tag_type",
     ]
 
-    return result
+
+    return result.reindex(
+        columns=columns
+    )
 
 
 # Unique shark sightings page
