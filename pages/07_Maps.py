@@ -220,8 +220,8 @@ max_year = int(
 # ---------------------------------------------------------
 # Viridis year colour scale
 #
-# Colours are based on ALL available years, not the selected
-# range. This means a given year always has the same colour.
+# Based on all available years so each year keeps the
+# same colour when the filter changes.
 # ---------------------------------------------------------
 
 viridis = plt.get_cmap(
@@ -319,10 +319,6 @@ filtered_df = df[
 ].copy()
 
 
-# ---------------------------------------------------------
-# Stop if filter returns nothing
-# ---------------------------------------------------------
-
 if filtered_df.empty:
 
     st.warning(
@@ -338,12 +334,6 @@ if filtered_df.empty:
 
 sightings_shown = len(
     filtered_df
-)
-
-identified_sightings = (
-    filtered_df["i3s_id"]
-    .notna()
-    .sum()
 )
 
 unique_sharks = (
@@ -425,8 +415,6 @@ m = folium.Map(
 
 # ---------------------------------------------------------
 # Satellite imagery
-#
-# This is the ONLY basemap.
 # ---------------------------------------------------------
 
 folium.TileLayer(
@@ -506,7 +494,104 @@ if display_mode in [
 
 
         # -------------------------------------------------
-        # Popup content
+        # Hover tooltip
+        # -------------------------------------------------
+
+        tooltip_items = []
+
+
+        # 1. Shark ID
+        if pd.notna(
+            row.get(
+                "i3s_id"
+            )
+        ):
+
+            tooltip_items.append(
+                "<b>Shark:</b> "
+                f"{row['i3s_id']}"
+            )
+
+        else:
+
+            tooltip_items.append(
+                "<b>Shark:</b> Unidentified"
+            )
+
+
+        # 2. Date
+        tooltip_items.append(
+            "<b>Date:</b> "
+            f"{date_text}"
+        )
+
+
+        # 3. Year
+        tooltip_items.append(
+            "<b>Year:</b> "
+            f"{year}"
+        )
+
+
+        # 4. Sex
+        if (
+            "sex" in row.index
+            and pd.notna(
+                row["sex"]
+            )
+        ):
+
+            tooltip_items.append(
+                "<b>Sex:</b> "
+                f"{row['sex']}"
+            )
+
+
+        # 5. Size
+        if (
+            "size" in row.index
+            and pd.notna(
+                row["size"]
+            )
+        ):
+
+            tooltip_items.append(
+                "<b>Size:</b> "
+                f"{row['size']} m"
+            )
+
+
+        # 6. Sighting ID
+        if (
+            "sighting_id" in row.index
+            and pd.notna(
+                row["sighting_id"]
+            )
+        ):
+
+            tooltip_items.append(
+                "<b>Sighting:</b> "
+                f"{row['sighting_id']}"
+            )
+
+
+        tooltip_html = (
+            "<div style='"
+            "font-family:Arial,sans-serif;"
+            "font-size:13px;"
+            "line-height:1.6;"
+            "min-width:210px;"
+            "padding:2px 3px;"
+            "'>"
+            + "<br>".join(
+                tooltip_items
+            )
+            + "</div>"
+        )
+
+
+        # -------------------------------------------------
+        # Click popup
         # -------------------------------------------------
 
         popup_lines = [
@@ -530,7 +615,6 @@ if display_mode in [
         ]
 
 
-        # I3S ID
         if pd.notna(
             row.get(
                 "i3s_id"
@@ -544,7 +628,6 @@ if display_mode in [
             )
 
 
-        # Sex
         if (
             "sex" in row.index
             and pd.notna(
@@ -559,7 +642,6 @@ if display_mode in [
             )
 
 
-        # Size
         if (
             "size" in row.index
             and pd.notna(
@@ -574,25 +656,6 @@ if display_mode in [
             )
 
 
-        # Sighting ID
-        if (
-            "sighting_id" in row.index
-            and pd.notna(
-                row["sighting_id"]
-            )
-        ):
-
-            popup_lines.append(
-                "<div style='"
-                "margin-top:8px;"
-                "font-size:10px;"
-                "opacity:0.65;"
-                "'>"
-                f"{row['sighting_id']}"
-                "</div>"
-            )
-
-
         popup_lines.append(
             "</div>"
         )
@@ -603,28 +666,7 @@ if display_mode in [
 
 
         # -------------------------------------------------
-        # Hover tooltip
-        # -------------------------------------------------
-        
-        tooltip_items = []
-        
-        # Shark ID
-        if pd.notna(row.get("i3s_id")):
-            tooltip_items.append(
-                f"<b>Shark ID:</b> {row['i3s_id']}"
-            )
-        else:
-            tooltip_items.append(
-                "<b>Shark ID:</b> Unidentified"
-            )
-        
-        # Date
-        tooltip_items.append(
-            f"<b>Date:</b> {date_text}"
-        )
-
-        # -------------------------------------------------
-        # Sighting point
+        # Point
         # -------------------------------------------------
 
         folium.CircleMarker(
@@ -653,8 +695,6 @@ if display_mode in [
 
 # ---------------------------------------------------------
 # Year legend
-#
-# Rendered inside Folium rather than Streamlit.
 # ---------------------------------------------------------
 
 if display_mode in [
