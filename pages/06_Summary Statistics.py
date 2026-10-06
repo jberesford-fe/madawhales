@@ -216,7 +216,6 @@ line_chart_cols[1].altair_chart(
         chart_data,
         "New sharks %",
         "% of sightings that are new sharks",
-        ".1f",
     ),
     use_container_width=True,
 )
