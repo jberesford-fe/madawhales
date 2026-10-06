@@ -518,7 +518,7 @@ second_chart_cols[0].altair_chart(
 
 
 second_chart_cols[1].subheader(
-    "% of Sightings that are New Sharks"
+    "% of Sharks that are New"
 )
 
 second_chart_cols[1].altair_chart(
