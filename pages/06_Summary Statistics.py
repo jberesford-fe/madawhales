@@ -251,9 +251,8 @@ trend_stats["Sharks per trip"] = (
 # known_sharks already contains one row per identified shark.
 # "First sighting" is that shark's earliest recorded sighting.
 # ---------------------------------------------------------
-
 first_sightings = known_sharks[
-    ["i3s_id", "First sighting"]
+    ["I3S ID", "First sighting"]
 ].copy()
 
 first_sightings["First sighting"] = pd.to_datetime(
@@ -263,29 +262,20 @@ first_sightings["First sighting"] = pd.to_datetime(
 
 first_sightings = first_sightings.dropna(
     subset=[
-        "i3s_id",
+        "I3S ID",
         "First sighting",
     ]
 )
 
-
-# Assign each shark's first-ever sighting to a period
 if trend_frequency == "Yearly":
-
     first_sightings["Period"] = (
-        first_sightings["First sighting"]
-        .dt.to_period("Y")
+        first_sightings["First sighting"].dt.to_period("Y")
     )
-
 else:
-
     first_sightings["Period"] = (
-        first_sightings["First sighting"]
-        .dt.to_period("W")
+        first_sightings["First sighting"].dt.to_period("W")
     )
 
-
-# Count sharks first identified in each period
 new_shark_counts = (
     first_sightings
     .groupby("Period")
@@ -293,8 +283,6 @@ new_shark_counts = (
     .reset_index(name="New sharks")
 )
 
-
-# Add new-shark counts to trend statistics
 trend_stats = trend_stats.merge(
     new_shark_counts,
     on="Period",
@@ -306,6 +294,12 @@ trend_stats["New sharks"] = (
     .fillna(0)
     .astype(int)
 )
+
+trend_stats["New sharks %"] = (
+    100
+    * trend_stats["New sharks"]
+    / trend_stats["Total sightings"]
+).round(1)
 
 
 # ---------------------------------------------------------
