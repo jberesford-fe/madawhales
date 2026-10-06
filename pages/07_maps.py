@@ -1,0 +1,222 @@
+import folium
+import pandas as pd
+import streamlit as st
+
+from folium.plugins import HeatMapWithTime
+from streamlit_folium import st_folium
+
+from app.utils import (
+    check_password,
+    get_file_from_s3,
+)
+
+
+st.set_page_config(
+    page_title="Spatial Analysis",
+    page_icon="🗺️",
+    layout="wide",
+)
+
+
+if not check_password():
+    st.stop()
+
+
+st.title("Spatial Distribution")
+
+st.write(
+    "Explore how the spatial distribution of whale shark sightings "
+    "has changed through time."
+)
+
+
+# ---------------------------------------------------------
+# Load data
+# ---------------------------------------------------------
+
+shark_sightings = get_file_from_s3(
+    bucket_name="mada-whales-python",
+    object_key="sharks/sightings.parquet",
+)
+
+df = shark_sightings.copy()
+
+
+# ---------------------------------------------------------
+# Clean spatial data
+# ---------------------------------------------------------
+
+df["survey_start"] = pd.to_datetime(
+    df["survey_start"],
+    errors="coerce",
+    utc=True,
+)
+
+df["latitude"] = pd.to_numeric(
+    df["latitude"],
+    errors="coerce",
+)
+
+df["longitude"] = pd.to_numeric(
+    df["longitude"],
+    errors="coerce",
+)
+
+df = df.dropna(
+    subset=[
+        "survey_start",
+        "latitude",
+        "longitude",
+    ]
+)
+
+df["year"] = df["survey_start"].dt.year
+
+
+# Remove impossible coordinates
+df = df[
+    df["latitude"].between(-90, 90)
+    & df["longitude"].between(-180, 180)
+]
+
+
+if df.empty:
+    st.warning("No sightings with valid coordinates are available.")
+    st.stop()
+
+
+# ---------------------------------------------------------
+# Controls
+# ---------------------------------------------------------
+
+available_years = sorted(df["year"].unique().tolist())
+
+st.subheader("Sighting Density Through Time")
+
+st.caption(
+    "Use the timeline on the map to explore how the distribution "
+    "of recorded sightings changes between years."
+)
+
+
+# ---------------------------------------------------------
+# Prepare yearly heatmap data
+# ---------------------------------------------------------
+
+heat_data = []
+heat_years = []
+
+for year in available_years:
+
+    year_data = df[df["year"] == year]
+
+    coordinates = year_data[
+        ["latitude", "longitude"]
+    ].values.tolist()
+
+    if coordinates:
+        heat_data.append(coordinates)
+        heat_years.append(str(year))
+
+
+# ---------------------------------------------------------
+# Centre map on the observations
+# ---------------------------------------------------------
+
+map_lat = df["latitude"].median()
+map_lon = df["longitude"].median()
+
+
+# ---------------------------------------------------------
+# Create map
+# ---------------------------------------------------------
+
+m = folium.Map(
+    location=[map_lat, map_lon],
+    zoom_start=10,
+    tiles=None,
+    control_scale=True,
+)
+
+
+# Satellite imagery
+folium.TileLayer(
+    tiles=(
+        "https://server.arcgisonline.com/ArcGIS/rest/services/"
+        "World_Imagery/MapServer/tile/{z}/{y}/{x}"
+    ),
+    attr="Esri World Imagery",
+    name="Satellite",
+    overlay=False,
+    control=True,
+).add_to(m)
+
+
+# Optional normal map
+folium.TileLayer(
+    tiles="OpenStreetMap",
+    name="Street map",
+    overlay=False,
+    control=True,
+).add_to(m)
+
+
+# ---------------------------------------------------------
+# Animated heatmap
+# ---------------------------------------------------------
+
+HeatMapWithTime(
+    heat_data,
+    index=heat_years,
+    radius=25,
+    blur=0.8,
+    min_opacity=0.25,
+    max_opacity=0.8,
+    auto_play=False,
+    display_index=True,
+    use_local_extrema=False,
+).add_to(m)
+
+
+folium.LayerControl().add_to(m)
+
+
+# Fit map to actual data extent
+south = df["latitude"].min()
+north = df["latitude"].max()
+west = df["longitude"].min()
+east = df["longitude"].max()
+
+m.fit_bounds(
+    [
+        [south, west],
+        [north, east],
+    ]
+)
+
+
+# ---------------------------------------------------------
+# Display map
+# ---------------------------------------------------------
+
+st_folium(
+    m,
+    use_container_width=True,
+    height=700,
+)
+
+
+# ---------------------------------------------------------
+# Context
+# ---------------------------------------------------------
+
+st.caption(
+    "Density represents recorded whale shark sightings, not estimated "
+    "whale shark abundance. Areas surveyed more frequently may therefore "
+    "show greater sighting density."
+)
+
+st.write(
+    f"**{len(df):,} geolocated sightings** across "
+    f"**{len(available_years)} years**."
+)
