@@ -1,4 +1,6 @@
 import folium
+import matplotlib.colors as mcolors
+import matplotlib.pyplot as plt
 import pandas as pd
 import streamlit as st
 
@@ -66,7 +68,9 @@ df["survey_start"] = pd.to_datetime(
 if "latitude" not in df.columns or "longitude" not in df.columns:
 
     if "shark_geo" not in df.columns:
-        st.error("No shark geolocation field was found in the dataset.")
+        st.error(
+            "No shark geolocation field was found in the dataset."
+        )
         st.stop()
 
     coords = (
@@ -116,11 +120,16 @@ df = df[
     & df["longitude"].between(-180, 180)
 ].copy()
 
-df["year"] = df["survey_start"].dt.year
-
+df["year"] = (
+    df["survey_start"]
+    .dt.year
+    .astype(int)
+)
 
 if df.empty:
-    st.warning("No sightings with valid coordinates are available.")
+    st.warning(
+        "No sightings with valid coordinates are available."
+    )
     st.stop()
 
 
@@ -129,7 +138,10 @@ if df.empty:
 # ---------------------------------------------------------
 
 id_mapping = mapping_file[
-    ["sighting_id", "i3s_id"]
+    [
+        "sighting_id",
+        "i3s_id",
+    ]
 ].copy()
 
 id_mapping = id_mapping.dropna(
@@ -147,7 +159,10 @@ id_mapping = id_mapping[
 ]
 
 
-# Check for conflicting mappings
+# ---------------------------------------------------------
+# Check mapping integrity
+# ---------------------------------------------------------
+
 mapping_conflicts = (
     id_mapping
     .groupby("sighting_id")["i3s_id"]
@@ -161,9 +176,9 @@ mapping_conflicts = mapping_conflicts[
 if not mapping_conflicts.empty:
 
     st.error(
-        f"{len(mapping_conflicts)} sighting IDs are mapped to more than "
-        "one I3S ID. These mappings need resolving before the spatial "
-        "statistics can be calculated safely."
+        f"{len(mapping_conflicts)} sighting IDs are mapped to more "
+        "than one I3S ID. These mappings need resolving before "
+        "the spatial statistics can be calculated safely."
     )
 
     st.stop()
@@ -183,62 +198,73 @@ df = df.merge(
 
 
 # ---------------------------------------------------------
-# Available years and colour palette
+# Available years
 # ---------------------------------------------------------
 
 available_years = sorted(
     df["year"]
     .dropna()
-    .astype(int)
     .unique()
     .tolist()
 )
 
-min_year = min(available_years)
-max_year = max(available_years)
+min_year = int(
+    min(available_years)
+)
 
+max_year = int(
+    max(available_years)
+)
+
+
+# ---------------------------------------------------------
+# Viridis year colour scale
+#
+# Colours are based on ALL available years, not the selected
+# range. This means a given year always has the same colour.
+# ---------------------------------------------------------
+
+viridis = plt.get_cmap(
+    "viridis"
+)
+
+if len(available_years) == 1:
+
+    colour_positions = [
+        0.5
+    ]
+
+else:
+
+    colour_positions = [
+        i / (len(available_years) - 1)
+        for i in range(
+            len(available_years)
+        )
+    ]
 
 YEAR_COLOURS = {
-    2015: "#440154",
-    2016: "#482878",
-    2017: "#3E4989",
-    2018: "#31688E",
-    2019: "#26828E",
-    2020: "#1F9E89",
-    2021: "#35B779",
-    2022: "#6DCD59",
-    2023: "#B4DE2C",
-    2024: "#FDE725",
-    2025: "#F8961E",
-    2026: "#F94144",
+    int(year): mcolors.to_hex(
+        viridis(position)
+    )
+    for year, position in zip(
+        available_years,
+        colour_positions,
+    )
 }
-
-
-# Fallback colours in case later years appear
-FALLBACK_COLOURS = [
-    "#577590",
-    "#43AA8B",
-    "#90BE6D",
-    "#F9C74F",
-    "#F9844A",
-    "#F94144",
-]
-
-for i, year in enumerate(available_years):
-
-    if year not in YEAR_COLOURS:
-        YEAR_COLOURS[year] = FALLBACK_COLOURS[
-            i % len(FALLBACK_COLOURS)
-        ]
 
 
 # ---------------------------------------------------------
 # Controls
 # ---------------------------------------------------------
 
-st.subheader("Explore Sightings")
+st.subheader(
+    "Explore Sightings"
+)
 
-control_1, control_2 = st.columns([2, 1])
+control_1, control_2 = st.columns(
+    [2, 1]
+)
 
 
 with control_1:
@@ -294,13 +320,13 @@ filtered_df = df[
 
 
 # ---------------------------------------------------------
-# Stop if filters return nothing
+# Stop if filter returns nothing
 # ---------------------------------------------------------
 
 if filtered_df.empty:
 
     st.warning(
-        "No sightings match the selected filters."
+        "No sightings match the selected year range."
     )
 
     st.stop()
@@ -310,12 +336,8 @@ if filtered_df.empty:
 # Summary metrics
 # ---------------------------------------------------------
 
-sightings_shown = len(filtered_df)
-
-unique_sharks = (
-    filtered_df["i3s_id"]
-    .dropna()
-    .nunique()
+sightings_shown = len(
+    filtered_df
 )
 
 identified_sightings = (
@@ -324,66 +346,68 @@ identified_sightings = (
     .sum()
 )
 
+unique_sharks = (
+    filtered_df["i3s_id"]
+    .dropna()
+    .nunique()
+)
 
-metric_1, metric_2, metric_3 = st.columns(3)
+
+metric_1, metric_2, metric_3 = st.columns(
+    3
+)
+
 
 metric_1.metric(
     "Sightings",
     f"{sightings_shown:,}",
 )
 
+
 metric_2.metric(
     "Identified sharks",
     f"{unique_sharks:,}",
 )
 
+
 if year_range[0] == year_range[1]:
 
     metric_3.metric(
         "Year",
-        str(year_range[0]),
+        str(
+            year_range[0]
+        ),
     )
 
 else:
 
     metric_3.metric(
         "Period",
-        f"{year_range[0]}–{year_range[1]}",
+        (
+            f"{year_range[0]}"
+            f"–"
+            f"{year_range[1]}"
+        ),
     )
 
-# ---------------------------------------------------------
-# Year legend
-# ---------------------------------------------------------
-
-if display_mode in ["Sightings", "Both"]:
-
-    years_shown = sorted(
-        filtered_df["year"]
-        .astype(int)
-        .unique()
-        .tolist()
-    )
-
-    st.caption(
-        "Point colours represent year: "
-        + " · ".join(str(year) for year in years_shown)
-    )
 
 # ---------------------------------------------------------
 # Map centre
 # ---------------------------------------------------------
 
-map_lat = filtered_df[
-    "latitude"
-].median()
+map_lat = (
+    filtered_df["latitude"]
+    .median()
+)
 
-map_lon = filtered_df[
-    "longitude"
-].median()
+map_lon = (
+    filtered_df["longitude"]
+    .median()
+)
 
 
 # ---------------------------------------------------------
-# Create SATELLITE-ONLY map
+# Create satellite-only map
 # ---------------------------------------------------------
 
 m = folium.Map(
@@ -395,18 +419,26 @@ m = folium.Map(
     tiles=None,
     control_scale=True,
     zoom_control=True,
+    prefer_canvas=True,
 )
 
 
-# Explicitly add satellite imagery as the ONLY basemap
+# ---------------------------------------------------------
+# Satellite imagery
+#
+# This is the ONLY basemap.
+# ---------------------------------------------------------
+
 folium.TileLayer(
     tiles=(
-        "https://server.arcgisonline.com/ArcGIS/rest/services/"
-        "World_Imagery/MapServer/tile/{z}/{y}/{x}"
+        "https://server.arcgisonline.com/"
+        "ArcGIS/rest/services/"
+        "World_Imagery/MapServer/"
+        "tile/{z}/{y}/{x}"
     ),
     attr=(
-        "Tiles © Esri — Source: Esri, Maxar, Earthstar "
-        "Geographics, and the GIS User Community"
+        "Tiles © Esri — Source: Esri, Maxar, "
+        "Earthstar Geographics, and the GIS User Community"
     ),
     name="Satellite",
     overlay=False,
@@ -459,20 +491,23 @@ if display_mode in [
             row["year"]
         )
 
-        point_colour = YEAR_COLOURS.get(
-            year,
-            "#FFFFFF",
+        point_colour = (
+            YEAR_COLOURS[
+                year
+            ]
         )
 
         date_text = (
             row["survey_start"]
-            .strftime("%d %b %Y")
+            .strftime(
+                "%d %b %Y"
+            )
         )
 
 
-        # ---------------------------------------------
-        # Popup
-        # ---------------------------------------------
+        # -------------------------------------------------
+        # Popup content
+        # -------------------------------------------------
 
         popup_lines = [
             (
@@ -484,49 +519,58 @@ if display_mode in [
                 "'>"
             ),
             (
-                f"<div style='"
-                f"font-size:16px;"
-                f"font-weight:700;"
-                f"margin-bottom:7px;"
-                f"'>"
+                "<div style='"
+                "font-size:16px;"
+                "font-weight:700;"
+                "margin-bottom:7px;"
+                "'>"
                 f"{date_text}"
-                f"</div>"
+                "</div>"
             ),
         ]
 
 
         # I3S ID
         if pd.notna(
-            row.get("i3s_id")
+            row.get(
+                "i3s_id"
+            )
         ):
 
             popup_lines.append(
-                f"<b>Shark ID</b>&nbsp;&nbsp;"
-                f"{row['i3s_id']}<br>"
+                "<b>Shark ID</b>&nbsp;&nbsp;"
+                f"{row['i3s_id']}"
+                "<br>"
             )
 
 
         # Sex
         if (
             "sex" in row.index
-            and pd.notna(row["sex"])
+            and pd.notna(
+                row["sex"]
+            )
         ):
 
             popup_lines.append(
-                f"<b>Sex</b>&nbsp;&nbsp;"
-                f"{row['sex']}<br>"
+                "<b>Sex</b>&nbsp;&nbsp;"
+                f"{row['sex']}"
+                "<br>"
             )
 
 
         # Size
         if (
             "size" in row.index
-            and pd.notna(row["size"])
+            and pd.notna(
+                row["size"]
+            )
         ):
 
             popup_lines.append(
-                f"<b>Size</b>&nbsp;&nbsp;"
-                f"{row['size']} m<br>"
+                "<b>Size</b>&nbsp;&nbsp;"
+                f"{row['size']} m"
+                "<br>"
             )
 
 
@@ -540,7 +584,7 @@ if display_mode in [
 
             popup_lines.append(
                 "<div style='"
-                "margin-top:7px;"
+                "margin-top:8px;"
                 "font-size:10px;"
                 "opacity:0.65;"
                 "'>"
@@ -558,9 +602,9 @@ if display_mode in [
         )
 
 
-        # ---------------------------------------------
-        # Point
-        # ---------------------------------------------
+        # -------------------------------------------------
+        # Sighting point
+        # -------------------------------------------------
 
         folium.CircleMarker(
             location=[
@@ -569,12 +613,13 @@ if display_mode in [
             ],
             radius=5,
             color="#FFFFFF",
-            weight=1.25,
+            weight=1.2,
             fill=True,
             fill_color=point_colour,
             fill_opacity=0.9,
             tooltip=(
-                f"{year} · {date_text}"
+                f"{year} · "
+                f"{date_text}"
             ),
             popup=folium.Popup(
                 popup_html,
@@ -584,26 +629,116 @@ if display_mode in [
 
 
 # ---------------------------------------------------------
+# Year legend
+#
+# Rendered inside Folium rather than Streamlit.
+# ---------------------------------------------------------
+
+if display_mode in [
+    "Sightings",
+    "Both",
+]:
+
+    years_shown = sorted(
+        filtered_df["year"]
+        .astype(int)
+        .unique()
+        .tolist()
+    )
+
+    legend_rows = ""
+
+    for year in years_shown:
+
+        colour = (
+            YEAR_COLOURS[
+                year
+            ]
+        )
+
+        legend_rows += f"""
+        <div style="
+            display:flex;
+            align-items:center;
+            margin-top:5px;
+        ">
+            <span style="
+                display:inline-block;
+                width:11px;
+                height:11px;
+                border-radius:50%;
+                background:{colour};
+                border:1px solid white;
+                margin-right:8px;
+            "></span>
+
+            <span>
+                {year}
+            </span>
+        </div>
+        """
+
+    legend_html = f"""
+    <div style="
+        position:fixed;
+        bottom:28px;
+        left:28px;
+        z-index:9999;
+        background:rgba(18,18,18,0.88);
+        color:white;
+        padding:11px 14px 12px 14px;
+        border-radius:7px;
+        font-family:Arial,sans-serif;
+        font-size:12px;
+        line-height:1.2;
+        box-shadow:0 1px 4px rgba(0,0,0,0.35);
+    ">
+
+        <div style="
+            font-weight:700;
+            margin-bottom:3px;
+            font-size:12px;
+        ">
+            Sighting year
+        </div>
+
+        {legend_rows}
+
+    </div>
+    """
+
+    m.get_root().html.add_child(
+        folium.Element(
+            legend_html
+        )
+    )
+
+
+# ---------------------------------------------------------
 # Fit map to selected observations
 # ---------------------------------------------------------
 
 if len(filtered_df) > 1:
 
-    south = filtered_df[
-        "latitude"
-    ].min()
+    south = (
+        filtered_df["latitude"]
+        .min()
+    )
 
-    north = filtered_df[
-        "latitude"
-    ].max()
+    north = (
+        filtered_df["latitude"]
+        .max()
+    )
 
-    west = filtered_df[
-        "longitude"
-    ].min()
+    west = (
+        filtered_df["longitude"]
+        .min()
+    )
 
-    east = filtered_df[
-        "longitude"
-    ].max()
+    east = (
+        filtered_df["longitude"]
+        .max()
+    )
 
     m.fit_bounds(
         [
@@ -645,14 +780,14 @@ if display_mode in [
 ]:
 
     st.caption(
-        "Density shows the spatial concentration of recorded sightings. "
-        "It does not represent estimated whale shark abundance and is "
-        "not corrected for differences in survey effort."
+        "Density represents the spatial concentration of recorded "
+        "whale shark sightings. It is not an estimate of whale shark "
+        "abundance and is not corrected for differences in survey effort."
     )
 
 else:
 
     st.caption(
-        "Points show individual recorded whale shark sightings. "
-        "Point colour represents the year of the sighting."
+        "Each point represents a recorded whale shark sighting. "
+        "Point colour indicates the year of the sighting."
     )
