@@ -46,4 +46,3 @@ df = filter_df_on_dates(df, start_date, end_date)
 
 st.dataframe(df.reset_index(drop=True))
 
-st.write(shark_sightings.columns.tolist())
