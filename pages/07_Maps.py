@@ -603,6 +603,27 @@ if display_mode in [
 
 
         # -------------------------------------------------
+        # Hover tooltip
+        # -------------------------------------------------
+        
+        tooltip_items = []
+        
+        # Shark ID
+        if pd.notna(row.get("i3s_id")):
+            tooltip_items.append(
+                f"<b>Shark ID:</b> {row['i3s_id']}"
+            )
+        else:
+            tooltip_items.append(
+                "<b>Shark ID:</b> Unidentified"
+            )
+        
+        # Date
+        tooltip_items.append(
+            f"<b>Date:</b> {date_text}"
+        )
+
+        # -------------------------------------------------
         # Sighting point
         # -------------------------------------------------
 
@@ -617,9 +638,11 @@ if display_mode in [
             fill=True,
             fill_color=point_colour,
             fill_opacity=0.9,
-            tooltip=(
-                f"{year} · "
-                f"{date_text}"
+            tooltip=folium.Tooltip(
+                tooltip_html,
+                sticky=True,
+                direction="top",
+                opacity=0.95,
             ),
             popup=folium.Popup(
                 popup_html,
