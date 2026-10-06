@@ -386,15 +386,11 @@ else:
         f"{year_range[0]}–{year_range[1]}",
     )
 
-
 # ---------------------------------------------------------
 # Year legend
 # ---------------------------------------------------------
 
-if display_mode in [
-    "Sightings",
-    "Both",
-]:
+if display_mode in ["Sightings", "Both"]:
 
     years_shown = sorted(
         filtered_df["year"]
@@ -403,49 +399,10 @@ if display_mode in [
         .tolist()
     )
 
-    legend_items = []
-
-    for year in years_shown:
-
-        colour = YEAR_COLOURS[
-            year
-        ]
-
-        legend_items.append(
-            f"""
-            <span style="
-                display:inline-flex;
-                align-items:center;
-                margin-right:20px;
-                margin-bottom:6px;
-                font-size:14px;
-            ">
-                <span style="
-                    display:inline-block;
-                    width:11px;
-                    height:11px;
-                    border-radius:50%;
-                    background:{colour};
-                    border:1px solid rgba(255,255,255,0.9);
-                    margin-right:6px;
-                "></span>
-                {year}
-            </span>
-            """
-        )
-
-    st.markdown(
-        """
-        <div style="
-            margin-top:4px;
-            margin-bottom:8px;
-        ">
-        """
-        + "".join(legend_items)
-        + "</div>",
-        unsafe_allow_html=True,
+    st.caption(
+        "Point colours represent year: "
+        + " · ".join(str(year) for year in years_shown)
     )
-
 
 # ---------------------------------------------------------
 # Map centre
