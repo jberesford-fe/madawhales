@@ -87,7 +87,6 @@ def import_data_from_api():
 def import_tablet_ids_from_csv():
     return pd.read_csv("data/tablet_ids.csv")
 
-
 def convert_json_to_dataframe(results, tablet_ids):
     """_summary_
 
@@ -110,48 +109,119 @@ def convert_json_to_dataframe(results, tablet_ids):
         "sighting_repeat/", "", regex=True
     )
 
-    all_sightings = all_sightings.rename(columns={"shark_uuid": "sighting_id"})
-    all_sightings["sighting_id"] = (
-        all_sightings["sighting_id"].str.replace("uuid:", "", regex=False).str[:13]
+    # ---------------------------------------------------------
+    # 2026 scar fields
+    # ---------------------------------------------------------
+
+    # Cleaner dashboard-friendly versions of the new Kobo fields
+    all_sightings["scar_examined"] = all_sightings.get(
+        "scar_module/examined",
+        pd.Series(pd.NA, index=all_sightings.index),
     )
+
+    all_sightings["scar_source"] = all_sightings.get(
+        "scar_module/scar_source",
+        pd.Series(pd.NA, index=all_sightings.index),
+    )
+
+    all_sightings["scar_regions_examined"] = all_sightings.get(
+        "scar_module/regions_examined_codes",
+        pd.Series(pd.NA, index=all_sightings.index),
+    )
+
+    all_sightings["scar_exam_status"] = all_sightings.get(
+        "scar_module/exam_status",
+        pd.Series(pd.NA, index=all_sightings.index),
+    )
+
+    # Keep one consistent "scars" yes/no field across all years:
+    # old forms -> scars
+    # 2026 form -> scar_module/scars_present
+
+    old_scars = all_sightings.get(
+        "scars",
+        pd.Series(pd.NA, index=all_sightings.index),
+    )
+
+    new_scars = all_sightings.get(
+        "scar_module/scars_present",
+        pd.Series(pd.NA, index=all_sightings.index),
+    )
+
+    all_sightings["scars"] = new_scars.combine_first(old_scars)
+
+    # ---------------------------------------------------------
+    # Existing processing continues as before
+    # ---------------------------------------------------------
+
+    all_sightings = all_sightings.rename(columns={"shark_uuid": "sighting_id"})
+
+    all_sightings["sighting_id"] = (
+        all_sightings["sighting_id"]
+        .str.replace("uuid:", "", regex=False)
+        .str[:13]
+    )
+
     numbers = [
         "meteo",
         "sst",
         "sea_state",
         "trichodesmium_pct",
     ]
+
     for col in numbers:
         if col in all_sightings.columns:
-            all_sightings[col] = pd.to_numeric(all_sightings[col], errors="coerce")
+            all_sightings[col] = pd.to_numeric(
+                all_sightings[col],
+                errors="coerce",
+            )
 
     if "start" in all_sightings.columns:
-        all_sightings["start"] = pd.to_datetime(all_sightings["start"])
+        all_sightings["start"] = pd.to_datetime(
+            all_sightings["start"]
+        )
 
-    dates = ["survey_start", "survey_end", "start", "end"]
+    dates = [
+        "survey_start",
+        "survey_end",
+        "start",
+        "end",
+    ]
+
     for col in dates:
         if col in all_sightings.columns:
-            # Convert to datetime, coercing errors to NaT
-            all_sightings[col] = pd.to_datetime(all_sightings[col], errors="coerce")
+            all_sightings[col] = pd.to_datetime(
+                all_sightings[col],
+                errors="coerce",
+            )
 
     if "survey_start" not in all_sightings.columns:
         all_sightings["survey_start"] = pd.NaT
 
     if "start" in all_sightings.columns:
-        all_sightings["survey_start"] = all_sightings["survey_start"].fillna(
+        all_sightings["survey_start"] = all_sightings[
+            "survey_start"
+        ].fillna(
             all_sightings["start"]
         )
 
     all_sightings.rename(
-        columns={"_id": "trip_id", "shark_uuid": "sighting_id"}, inplace=True
+        columns={
+            "_id": "trip_id",
+            "shark_uuid": "sighting_id",
+        },
+        inplace=True,
     )
 
-    all_sightings["sighting_id"] = all_sightings["sighting_id"].str.removeprefix(
-        "uuid:"
+    all_sightings["sighting_id"] = (
+        all_sightings["sighting_id"]
+        .str.removeprefix("uuid:")
     )
 
     if "megaf_id" in all_sightings.columns:
-        all_sightings["megaf_id"] = all_sightings["megaf_id"].str.removeprefix(
-            "uuid:"
+        all_sightings["megaf_id"] = (
+            all_sightings["megaf_id"]
+            .str.removeprefix("uuid:")
         )
 
     return all_sightings, df
