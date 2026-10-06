@@ -137,14 +137,71 @@ map_lon = df["longitude"].median()
 # ---------------------------------------------------------
 # Create map
 # ---------------------------------------------------------
-import folium
-import streamlit as st
-from streamlit_folium import st_folium
+# ---------------------------------------------------------
+# Create map
+# ---------------------------------------------------------
 
 m = folium.Map(
-    location=[-13.3, 48.2],
-    zoom_start=10,
+    location=[map_lat, map_lon],
+    zoom_start=11,
+    tiles=None,
+    control_scale=True,
 )
+
+# Satellite basemap
+folium.TileLayer(
+    tiles=(
+        "https://server.arcgisonline.com/ArcGIS/rest/services/"
+        "World_Imagery/MapServer/tile/{z}/{y}/{x}"
+    ),
+    attr="Esri World Imagery",
+    name="Satellite",
+    overlay=False,
+).add_to(m)
+
+# Normal map as an alternative
+folium.TileLayer(
+    tiles="OpenStreetMap",
+    name="Street map",
+    overlay=False,
+).add_to(m)
+
+
+# ---------------------------------------------------------
+# Static heatmap - all sightings
+# ---------------------------------------------------------
+
+from folium.plugins import HeatMap
+
+heat_points = df[
+    ["latitude", "longitude"]
+].values.tolist()
+
+HeatMap(
+    heat_points,
+    name="Sighting density",
+    radius=18,
+    blur=15,
+    min_opacity=0.25,
+    max_zoom=13,
+).add_to(m)
+
+
+# ---------------------------------------------------------
+# Map controls
+# ---------------------------------------------------------
+
+folium.LayerControl().add_to(m)
+
+
+# Fit map to sighting extent
+m.fit_bounds(
+    [
+        [df["latitude"].min(), df["longitude"].min()],
+        [df["latitude"].max(), df["longitude"].max()],
+    ]
+)
+
 
 # ---------------------------------------------------------
 # Display map
