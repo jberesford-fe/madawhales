@@ -568,3 +568,23 @@ st.write(
     "Unique sighting IDs:",
     mapping_file["sighting_id"].nunique()
 )
+
+st.write(
+    "Raw shark sightings:",
+    len(shark_sightings),
+)
+
+st.write(
+    "Rows after mapping:",
+    len(identified_sightings),
+)
+
+st.write(
+    "Identified sightings:",
+    identified_sightings["i3s_id"].notna().sum(),
+)
+
+st.write(
+    "Unique identified sharks:",
+    identified_sightings["i3s_id"].nunique(),
+)
