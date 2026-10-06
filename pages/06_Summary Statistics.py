@@ -148,19 +148,19 @@ def make_bar_chart(data, value_column, title):
     )
 
 
-chart_cols[0].caption("Trips")
+chart_cols[0].subheader("Trips")
 chart_cols[0].altair_chart(
     make_bar_chart(chart_data, "Trips", "Trips"),
     use_container_width=True,
 )
 
-chart_cols[1].caption("Total Sightings")
+chart_cols[1].subheader("Total Sightings")
 chart_cols[1].altair_chart(
     make_bar_chart(chart_data, "Total sightings", "Total sightings"),
     use_container_width=True,
 )
 
-chart_cols[2].caption("New Sharks Seen")
+chart_cols[2].subheader("New Sharks Seen")
 chart_cols[2].altair_chart(
     make_bar_chart(chart_data, "Unique sharks", "New sharks seen"),
     use_container_width=True,
