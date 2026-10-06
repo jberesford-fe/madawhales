@@ -7,3 +7,5 @@ st.set_page_config(
 )
 
 from app.landingpage import main
+
+main()
