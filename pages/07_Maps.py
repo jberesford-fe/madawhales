@@ -294,41 +294,6 @@ filtered_df = df[
 
 
 # ---------------------------------------------------------
-# Sex filter
-# ---------------------------------------------------------
-
-if "sex" in filtered_df.columns:
-
-    sex_values = sorted(
-        filtered_df["sex"]
-        .dropna()
-        .astype(str)
-        .unique()
-        .tolist()
-    )
-
-    if sex_values:
-
-        selected_sexes = st.multiselect(
-            "Sex",
-            options=sex_values,
-            default=sex_values,
-        )
-
-        if selected_sexes:
-
-            filtered_df = filtered_df[
-                filtered_df["sex"]
-                .astype(str)
-                .isin(selected_sexes)
-            ].copy()
-
-        else:
-
-            filtered_df = filtered_df.iloc[0:0]
-
-
-# ---------------------------------------------------------
 # Stop if filters return nothing
 # ---------------------------------------------------------
 
