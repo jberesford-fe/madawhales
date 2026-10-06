@@ -66,5 +66,3 @@ def main():
         )
 
     st.success("Data updated from Kobo.")
-
-main()
