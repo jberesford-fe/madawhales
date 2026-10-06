@@ -47,30 +47,3 @@ df = filter_df_on_dates(df, start_date, end_date)
 st.dataframe(df.reset_index(drop=True))
 
 
-scar_check = shark_sightings[
-    [
-        "survey_start",
-        "sighting_id",
-        "scars",
-        "scar_examined",
-        "scar_source",
-        "scar_regions_examined",
-        "scar_exam_status",
-    ]
-].copy()
-
-scar_check["survey_start"] = pd.to_datetime(
-    scar_check["survey_start"],
-    errors="coerce",
-)
-
-scar_check = scar_check.sort_values(
-    "survey_start",
-    ascending=False,
-)
-
-st.dataframe(
-    scar_check.head(30),
-    hide_index=True,
-)
-
