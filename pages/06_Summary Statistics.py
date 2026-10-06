@@ -74,13 +74,11 @@ trip_counts = (
 
 trend_stats = trip_counts.merge(trend_stats, on="Period", how="right")
 
+# Date used by the charts
 trend_stats["Chart date"] = trend_stats["Period"].dt.start_time
 
-if "Period" in trend_stats.columns:
-    trend_stats["Period"] = trend_stats["Period"].astype(str)
-
-if "Trips" in trend_stats.columns:
-    trend_stats["Trips"] = trend_stats["Trips"].fillna(0).astype(int)
+# Clean existing metrics
+trend_stats["Trips"] = trend_stats["Trips"].fillna(0).astype(int)
 
 if "Male % of total" in trend_stats.columns:
     trend_stats["Male % of total"] = trend_stats["Male % of total"].round(1)
@@ -91,23 +89,6 @@ if "Sightings per shark" in trend_stats.columns:
 if "Average size" in trend_stats.columns:
     trend_stats["Average size"] = trend_stats["Average size"].round(2)
 
-chart_data = trend_stats.copy()
-if trend_frequency == "Yearly":
-    chart_data["Chart label"] = chart_data["Chart date"].dt.strftime("%Y")
-else:
-    chart_data["Chart label"] = chart_data["Chart date"].dt.strftime("%Y-%m-%d")
-
-trend_stats = trend_stats[
-    [
-        "Period",
-        "Trips",
-        "Total sightings",
-        "Unique sharks",
-        "Sightings per shark",
-        "Average size",
-        "Male % of total",
-    ]
-]
 
 # Additional trend metrics
 trend_stats["Sharks per trip"] = (
@@ -118,8 +99,48 @@ trend_stats["New sharks %"] = (
     100 * trend_stats["Unique sharks"] / trend_stats["Total sightings"]
 )
 
-trend_stats["Sharks per trip"] = trend_stats["Sharks per trip"].round(2)
-trend_stats["New sharks %"] = trend_stats["New sharks %"].round(1)
+# Remove divide-by-zero values
+trend_stats["Sharks per trip"] = (
+    trend_stats["Sharks per trip"]
+    .replace([float("inf"), float("-inf")], pd.NA)
+    .round(2)
+)
+
+trend_stats["New sharks %"] = (
+    trend_stats["New sharks %"]
+    .replace([float("inf"), float("-inf")], pd.NA)
+    .round(1)
+)
+
+
+# IMPORTANT: create chart_data only AFTER all metrics exist
+chart_data = trend_stats.copy()
+
+if trend_frequency == "Yearly":
+    chart_data["Chart label"] = chart_data["Chart date"].dt.strftime("%Y")
+else:
+    chart_data["Chart label"] = chart_data["Chart date"].dt.strftime("%Y-%m-%d")
+
+
+# Convert Period to text for display/tooltips
+chart_data["Period"] = chart_data["Period"].astype(str)
+trend_stats["Period"] = trend_stats["Period"].astype(str)
+
+
+# Columns displayed in the table
+trend_stats = trend_stats[
+    [
+        "Period",
+        "Trips",
+        "Total sightings",
+        "Unique sharks",
+        "Sharks per trip",
+        "New sharks %",
+        "Sightings per shark",
+        "Average size",
+        "Male % of total",
+    ]
+]
 
 chart_cols = st.columns(3)
 
