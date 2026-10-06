@@ -439,7 +439,6 @@ def add_sighting_coordinates(df):
     return df
 
 
-# Classified sightings page
 def mapUpdateClassified(shark_sightings, mapping):
     result = pd.merge(
         shark_sightings,
@@ -448,81 +447,27 @@ def mapUpdateClassified(shark_sightings, mapping):
         how="outer",
     )
 
-    # -----------------------------------------------------
-    # Keep classified sharks
-    # -----------------------------------------------------
-
+    # Keep sightings with a valid classified shark ID
     mask = (
         result["i3s_id"]
-        .str.match(r"^MD-\d{3}$")
+        .str.match(r"^MD-\d{3}")
         .fillna(False)
     )
 
     result = result[mask].copy()
 
-
-    # -----------------------------------------------------
     # Clean date
-    # -----------------------------------------------------
-
     result["survey_start"] = pd.to_datetime(
         result["survey_start"],
         errors="coerce",
     )
 
     result["survey_start"] = (
-        result["survey_start"]
-        .dt.date
+        result["survey_start"].dt.date
     )
 
-
-    # -----------------------------------------------------
     # Add latitude / longitude
-    # -----------------------------------------------------
-
     result = add_sighting_coordinates(result)
-
-
-    # -----------------------------------------------------
-    # Create one scars field that works across form versions
-    #
-    # Old form:
-    #     scars
-    #
-    # 2026 form:
-    #     scar_module/scars_present
-    #
-    # Prefer the new field when it exists, otherwise fall
-    # back to the old scars field.
-    # -----------------------------------------------------
-
-    old_scars = (
-        result["scars"].copy()
-        if "scars" in result.columns
-        else pd.Series(
-            pd.NA,
-            index=result.index,
-        )
-    )
-
-    new_scars = (
-        result["scar_module/scars_present"].copy()
-        if "scar_module/scars_present" in result.columns
-        else pd.Series(
-            pd.NA,
-            index=result.index,
-        )
-    )
-
-    result["scars"] = (
-        new_scars
-        .combine_first(old_scars)
-    )
-
-
-    # -----------------------------------------------------
-    # Columns to show
-    # -----------------------------------------------------
 
     columns = [
         "sighting_id",
@@ -538,35 +483,23 @@ def mapUpdateClassified(shark_sightings, mapping):
         "sex",
         "size",
 
-        # Combined old + new scars yes/no field
+        # Scar information
         "scars",
+        "scar_exam_status",
+        "scar_examined",
+        "scar_source",
+        "scar_regions_examined",
 
-        # New 2026 scar module
-        "scar_module/exam_status",
-        "scar_module/examined",
-        "scar_module/scar_source",
-        "scar_module/regions_examined_codes",
-
-        # Existing biopsy fields
+        # Existing biopsy information
         "biopsy",
         "biopsy_number",
 
-        # Existing tag fields
+        # Existing tag information
         "tag",
         "tag_no",
-        "tag_deployed",
-
-        # New 2026 tag type
-        # Will simply be blank until it appears in Kobo data
-        "tag_type",
     ]
 
-
-    # reindex means missing columns become blank rather than
-    # causing a KeyError
-    return result.reindex(
-        columns=columns
-    )
+    return result.reindex(columns=columns)
 
 
 def mapUpdateUnClassified(shark_sightings, mapping):
@@ -577,73 +510,24 @@ def mapUpdateUnClassified(shark_sightings, mapping):
         how="outer",
     )
 
-
-    # -----------------------------------------------------
-    # Keep sightings that do NOT have a valid MD-### ID
-    # -----------------------------------------------------
-
+    # Keep sightings without a valid classified shark ID
     result = result[
         ~result["i3s_id"]
-        .str.match(
-            r"^MD-\d{3}$",
-            na=False,
-        )
+        .str.match(r"MD-\d{3}$", na=False)
     ].copy()
 
-
-    # -----------------------------------------------------
     # Clean date
-    # -----------------------------------------------------
-
     result["survey_start"] = pd.to_datetime(
         result["survey_start"],
         errors="coerce",
     )
 
     result["survey_start"] = (
-        result["survey_start"]
-        .dt.date
+        result["survey_start"].dt.date
     )
 
-
-    # -----------------------------------------------------
     # Add latitude / longitude
-    # -----------------------------------------------------
-
     result = add_sighting_coordinates(result)
-
-
-    # -----------------------------------------------------
-    # Create one scars field that works across form versions
-    # -----------------------------------------------------
-
-    old_scars = (
-        result["scars"].copy()
-        if "scars" in result.columns
-        else pd.Series(
-            pd.NA,
-            index=result.index,
-        )
-    )
-
-    new_scars = (
-        result["scar_module/scars_present"].copy()
-        if "scar_module/scars_present" in result.columns
-        else pd.Series(
-            pd.NA,
-            index=result.index,
-        )
-    )
-
-    result["scars"] = (
-        new_scars
-        .combine_first(old_scars)
-    )
-
-
-    # -----------------------------------------------------
-    # Columns to show
-    # -----------------------------------------------------
 
     columns = [
         "sighting_id",
@@ -659,33 +543,23 @@ def mapUpdateUnClassified(shark_sightings, mapping):
         "sex",
         "size",
 
-        # Combined old + new scars yes/no field
+        # Scar information
         "scars",
+        "scar_exam_status",
+        "scar_examined",
+        "scar_source",
+        "scar_regions_examined",
 
-        # New 2026 scar module
-        "scar_module/exam_status",
-        "scar_module/examined",
-        "scar_module/scar_source",
-        "scar_module/regions_examined_codes",
-
-        # Existing biopsy fields
+        # Existing biopsy information
         "biopsy",
         "biopsy_number",
 
-        # Existing tag fields
+        # Existing tag information
         "tag",
         "tag_no",
-        "tag_deployed",
-
-        # New 2026 tag type
-        "tag_type",
     ]
 
-
-    return result.reindex(
-        columns=columns
-    )
-
+    return result.reindex(columns=columns)
 
 # Unique shark sightings page
 def mapUpdateKnownSharks(shark_sightings, mapping):
