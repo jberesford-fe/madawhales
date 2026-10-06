@@ -116,35 +116,35 @@ def make_bar_chart(data, value_column, title):
     return (
         alt.Chart(data)
         .mark_bar(
-            filled=True,
-            size=24 if trend_frequency == "Yearly" else 10,
-            cornerRadiusTopLeft=4,
-            cornerRadiusTopRight=4,
             color="#2A6F97",
-            opacity=1,
-            fill="#2A6F97",
-            fillOpacity=1,
-            stroke="#A9D6E5",
-            strokeWidth=1,
+            cornerRadiusTopLeft=3,
+            cornerRadiusTopRight=3,
         )
         .encode(
             x=alt.X(
                 "Chart label:N",
                 title=None,
                 sort=None,
-                axis=alt.Axis(labelAngle=0),
+                axis=alt.Axis(
+                    labelAngle=0,
+                    labelOverlap=True,
+                ),
             ),
-            y=alt.Y(f"{value_column}:Q", title=title),
-            color=alt.value("#2A6F97"),
+            y=alt.Y(
+                f"{value_column}:Q",
+                title=title,
+            ),
             tooltip=[
                 alt.Tooltip("Period:N", title="Period"),
-                alt.Tooltip(f"{value_column}:Q", title=title, format=",.2f"),
+                alt.Tooltip(
+                    f"{value_column}:Q",
+                    title=title,
+                    format=",.2f",
+                ),
             ],
         )
         .properties(height=280)
-        .interactive()
         .configure_view(strokeOpacity=0)
-        .configure_axis(gridColor="#4A5568")
     )
 
 
