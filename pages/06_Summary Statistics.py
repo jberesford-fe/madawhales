@@ -247,7 +247,7 @@ line_chart_cols[0].altair_chart(
     use_container_width=True,
 )
 
-line_chart_cols[1].subheader("New Sharks")
+line_chart_cols[1].subheader("% of Sightings that are New Sharks")
 line_chart_cols[1].altair_chart(
     make_line_chart(
         chart_data,
