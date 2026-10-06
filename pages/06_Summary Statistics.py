@@ -298,8 +298,17 @@ trend_stats["New sharks"] = (
 trend_stats["New sharks %"] = (
     100
     * trend_stats["New sharks"]
-    / trend_stats["Total sightings"]
-).round(1)
+    / trend_stats["Unique sharks"]
+)
+
+trend_stats["New sharks %"] = (
+    trend_stats["New sharks %"]
+    .replace(
+        [float("inf"), float("-inf")],
+        pd.NA,
+    )
+    .round(1)
+)
 
 
 # ---------------------------------------------------------
