@@ -245,51 +245,42 @@ trend_stats["Sharks per trip"] = (
     .round(2)
 )
 
-
 # ---------------------------------------------------------
 # Calculate genuinely new sharks
 #
-# A new shark is an identified shark whose FIRST EVER
-# recorded sighting in the full dataset occurs in the period.
+# known_sharks already contains one row per identified shark.
+# "First sighting" is that shark's earliest recorded sighting.
 # ---------------------------------------------------------
 
-new_shark_data = known_sharks.copy()
+first_sightings = known_sharks[
+    ["i3s_id", "First sighting"]
+].copy()
 
-new_shark_data["survey_start"] = pd.to_datetime(
-    new_shark_data["survey_start"],
+first_sightings["First sighting"] = pd.to_datetime(
+    first_sightings["First sighting"],
     errors="coerce",
-    utc=True,
 )
 
-
-new_shark_data = new_shark_data.dropna(
+first_sightings = first_sightings.dropna(
     subset=[
-        "survey_start",
         "i3s_id",
+        "First sighting",
     ]
 )
 
 
-# Find the first-ever sighting of every shark
-first_sightings = (
-    new_shark_data
-    .groupby("i3s_id", as_index=False)["survey_start"]
-    .min()
-)
-
-
-# Assign each shark's first sighting to a period
+# Assign each shark's first-ever sighting to a period
 if trend_frequency == "Yearly":
 
     first_sightings["Period"] = (
-        first_sightings["survey_start"]
+        first_sightings["First sighting"]
         .dt.to_period("Y")
     )
 
 else:
 
     first_sightings["Period"] = (
-        first_sightings["survey_start"]
+        first_sightings["First sighting"]
         .dt.to_period("W")
     )
 
@@ -303,12 +294,12 @@ new_shark_counts = (
 )
 
 
+# Add new-shark counts to trend statistics
 trend_stats = trend_stats.merge(
     new_shark_counts,
     on="Period",
     how="left",
 )
-
 
 trend_stats["New sharks"] = (
     trend_stats["New sharks"]
@@ -316,6 +307,25 @@ trend_stats["New sharks"] = (
     .astype(int)
 )
 
+
+# ---------------------------------------------------------
+# % of total sightings represented by first-ever sightings
+# ---------------------------------------------------------
+
+trend_stats["New sharks %"] = (
+    100
+    * trend_stats["New sharks"]
+    / trend_stats["Total sightings"]
+)
+
+trend_stats["New sharks %"] = (
+    trend_stats["New sharks %"]
+    .replace(
+        [float("inf"), float("-inf")],
+        pd.NA,
+    )
+    .round(1)
+)
 
 # ---------------------------------------------------------
 # % of total sightings that are first-ever shark sightings
