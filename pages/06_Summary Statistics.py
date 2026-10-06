@@ -109,8 +109,56 @@ trend_stats = trend_stats[
     ]
 ]
 
-st.subheader("Charts")
+# Additional trend metrics
+trend_stats["Sharks per trip"] = (
+    trend_stats["Total sightings"] / trend_stats["Trips"]
+)
+
+trend_stats["New sharks %"] = (
+    100 * trend_stats["Unique sharks"] / trend_stats["Total sightings"]
+)
+
+trend_stats["Sharks per trip"] = trend_stats["Sharks per trip"].round(2)
+trend_stats["New sharks %"] = trend_stats["New sharks %"].round(1)
+
 chart_cols = st.columns(3)
+
+def make_line_chart(data, value_column, title, tooltip_format=",.2f"):
+    return (
+        alt.Chart(data)
+        .mark_line(
+            point=True,
+            strokeWidth=3,
+            color="#2A6F97",
+        )
+        .encode(
+            x=alt.X(
+                "Chart date:T",
+                title=None,
+                axis=alt.Axis(
+                    format="%Y" if trend_frequency == "Yearly" else "%b %Y",
+                    labelAngle=0,
+                ),
+            ),
+            y=alt.Y(
+                f"{value_column}:Q",
+                title=title,
+                scale=alt.Scale(zero=False),
+            ),
+            tooltip=[
+                alt.Tooltip("Period:N", title="Period"),
+                alt.Tooltip(
+                    f"{value_column}:Q",
+                    title=title,
+                    format=tooltip_format,
+                ),
+            ],
+        )
+        .properties(height=280)
+        .interactive()
+        .configure_view(strokeOpacity=0)
+        .configure_axis(gridColor="#4A5568")
+    )
 
 def make_bar_chart(data, value_column, title):
     return (
@@ -163,6 +211,39 @@ chart_cols[1].altair_chart(
 chart_cols[2].subheader("New Sharks Seen")
 chart_cols[2].altair_chart(
     make_bar_chart(chart_data, "Unique sharks", "New sharks seen"),
+    use_container_width=True,
+)
+
+line_chart_cols = st.columns(3)
+
+line_chart_cols[0].subheader("Sharks Seen per Trip")
+line_chart_cols[0].altair_chart(
+    make_line_chart(
+        chart_data,
+        "Sharks per trip",
+        "Sharks per trip",
+    ),
+    use_container_width=True,
+)
+
+line_chart_cols[1].subheader("New Sharks")
+line_chart_cols[1].altair_chart(
+    make_line_chart(
+        chart_data,
+        "New sharks %",
+        "% of sightings that are new sharks",
+        ".1f",
+    ),
+    use_container_width=True,
+)
+
+line_chart_cols[2].subheader("Average Size")
+line_chart_cols[2].altair_chart(
+    make_line_chart(
+        chart_data,
+        "Average size",
+        "Average size (m)",
+    ),
     use_container_width=True,
 )
 
